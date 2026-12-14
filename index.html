@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ribolovec – prototip (Android)</title>
-<meta name="claude:search" content="Klikljiv prototip Android aplikacije Ribolovec, ki starejšim pomaga preveriti sumljiv SMS. Uporabnik gre skozi scenarij: obvestilo z oceno 9/10, klic zaupni osebi, klic prostovoljki in prijava prevare. Zavihek Učenje s kratkimi lekcijami o prevarah, preizkusom s štirimi sporočili in risanimi ribicami za nagrado. Mock-up mobilne aplikacije v slogu Material 3.">
+<meta name="claude:search" content="Klikljiv prototip Android aplikacije Ribolovec, ki starejšim pomaga preveriti sumljiv SMS. Uporabnik gre skozi scenarij: obvestilo z oceno 9/10, klic zaupni osebi, klic prostovoljki in prijava prevare. Zavihek Lekcije s kratkimi lekcijami o prevarah, preizkusom s štirimi sporočili in risanimi ribicami za nagrado. Mock-up mobilne aplikacije v slogu Material 3.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
@@ -100,7 +100,7 @@ svg{display:block;flex:none}
 .icon-btn{width:56px;height:56px;border:0;background:none;border-radius:24px;display:grid;place-items:center;color:var(--on-surface);flex:none}
 .icon-btn:active{background:rgba(0,0,0,.08)}
 .icon-btn svg{width:28px;height:28px}
-.aa{font-weight:700;font-size:19px;width:auto;padding:0 12px;border:1.5px solid var(--outline-v)}
+.aa{display:flex;align-items:center;white-space:nowrap;height:48px;font-weight:700;font-size:19px;width:auto;padding:0 14px;border:1.5px solid var(--outline-v)}
 .scroll{flex:1;overflow-y:auto;overflow-x:hidden;min-height:0}
 .thread-row{display:flex;gap:14px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:12px 16px;min-height:76px}
 .thread-row:active{background:rgba(0,0,0,.05)}
@@ -555,7 +555,7 @@ function back(){
   if(S.stack.length>1){S.stack.pop();render(true);return}
   if(c!=='lock'&&c!=='launcher') reset('launcher');
 }
-let snackT;function snack(t){S.snack=t;render();clearTimeout(snackT);snackT=setTimeout(()=>{S.snack=null;paint()},3500)}
+let snackT;function snack(t){S.snack=t;render();clearTimeout(snackT);snackT=setTimeout(()=>{S.snack=null;paint()},6000)}
 function openResult(el){const m=(el&&el.dataset&&el.dataset.m)||'scam';if(m==='scam')S.checked=true;else S.safe.add(m);S.headsUp=false;S.sharing=false;S.reading=null;S.opened.add('rb');S.tab='home';clearTimers();S.stack=[{s:'rb'},{s:'result',m}];render(true)}
 
 /* =================== Komponente =================== */
@@ -609,8 +609,8 @@ V.phoneApp=()=>`<div class="topbar" style="padding-left:16px"><h1>Telefon</h1></
 /* ---- Ribolovec: zavihki ---- */
 function rbShell(inner,badge){const t=S.tab;
   const tab=(id,l,i,b)=>`<button class="${t===id?'on':''}" data-tab="${id}" ${t===id?'aria-current="page"':''}><span class="ind ${b?'badge-dot':''}">${ic(i)}</span>${l}</button>`;
-  return `${inner}${S.snack?`<div class="snackbar">${ic('check')}${S.snack}</div>`:''}<nav class="bnav" aria-label="Glavni meni">${tab('home','Domov','home')}${tab('learn','Učenje','book')}${tab('history','Preverjanja','list',badge)}${tab('help','Pomoč','help')}</nav>`}
-const aaBtn=`<button class="icon-btn aa" data-act="sizeSheet" aria-label="Velikost besedila in zaslona">Aa</button>`;
+  return `${inner}${S.snack?`<div class="snackbar">${ic('check')}${S.snack}</div>`:''}<nav class="bnav" aria-label="Glavni meni">${tab('home','Domov','home')}${tab('learn','Lekcije','book')}${tab('history','Preverjanja','list',badge)}${tab('help','Pomoč','help')}</nav>`}
+const aaBtn=`<button class="icon-btn aa" data-act="sizeSheet" aria-label="Velikost besedila in zaslona">Aa <span style="font-weight:500;font-size:16px;margin-left:4px">Velikost</span></button>`;
 V.rb=()=>{S.ctx=null;
   const pending=!S.resolved&&(S.readOn||S.history.length===0&&S.checked);
   let b='';
@@ -628,7 +628,7 @@ V.rb=()=>{S.ctx=null;
     </div></div>`;
   } else if(S.tab==='learn'){
     const done=LESSONS.filter(l=>caught.has(l.fish)).length;
-    b=`<header class="rb-top home"><h1>Učenje</h1>${aaBtn}</header>${shareBanner()}<div class="scroll"><div class="pad">
+    b=`<header class="rb-top home"><h1>Lekcije</h1>${aaBtn}</header>${shareBanner()}<div class="scroll"><div class="pad">
     <section class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Vaš ulov</h2><b>${done} od ${LESSONS.length}</b></div>
       <div class="meter" style="margin:10px 0 12px" aria-hidden="true"><span style="width:${done/LESSONS.length*100}%"></span></div>
       <div class="catch">${LESSONS.map(l=>`<figure><span class="fish-tile ${caught.has(l.fish)?'':'dim'}">${fish(l.fish,!caught.has(l.fish))}</span><figcaption>${caught.has(l.fish)?FISH[l.fish].name:'Še ni ujeta'}</figcaption></figure>`).join('')}</div></section>
@@ -809,7 +809,7 @@ V.quizEnd=({id,score,isNew})=>{const l=L(id),win=score===4;
   return `${topbar('Rezultat')}<div class="scroll"><div class="center" style="min-height:100%">
   <span class="fish-tile ${win?'':'dim'} bigfish ${win?'swim':''}">${fish(l.fish,!win)}</span>
   <p style="font-size:44px;font-weight:700;margin:0">${score} od 4</p>
-  ${win?`<h2 class="h-screen">${isNew?'Ujeli ste ribico: '+FISH[l.fish].name+'!':'Odlično, spet vse pravilno'}</h2><p class="lead">${isNew?'Ribica je zdaj v vašem ulovu v zavihku Učenje.':'To ribico že imate. Znanje ste lepo osvežili.'}</p>`
+  ${win?`<h2 class="h-screen">${isNew?'Ujeli ste ribico: '+FISH[l.fish].name+'!':'Odlično, spet vse pravilno'}</h2><p class="lead">${isNew?'Ribica je zdaj v vašem ulovu v zavihku Lekcije.':'To ribico že imate. Znanje ste lepo osvežili.'}</p>`
   :`<h2 class="h-screen">Skoraj!</h2><p class="lead">Ribico ujamete, ko prepoznate vsa štiri sporočila. Preizkus lahko ponovite, kadar želite.</p>`}
   <div style="width:100%;text-align:left">${catchStrip()}</div><div class="stack" style="width:100%">${win?'':`<button class="btn btn-filled" data-act="startQuiz">Ponovite preizkus</button>`}
   <button class="btn ${win?'btn-filled':'btn-out'}" data-act="toLearn">Vse lekcije</button></div></div></div>`};
