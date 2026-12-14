@@ -1,16 +1,8 @@
 # Ribolovec – clickable prototype (Android)
 
 Ribolovec ("the fisherman") is an app that helps older adults recognise phishing and smishing messages.
-Group 4, Interactive Technology Design, Faculty of Social Sciences (FDV), University of Ljubljana, 2026/27.
-
-The app is in Slovene, because our users are Slovene older adults. This README and the side panel for graders are in English.
-
-## How to open it
 
 **Prototype link:** https://novakzara.github.io/ribolovec-prototip/
-
-Open `index.html` in any browser, or use the GitHub Pages link of this repository. No login is needed.
-On a computer the app is shown in an Android phone frame, with the persona, the task and the flowchart path beside it. On a phone it fills the screen.
 
 - Main path: `index.html`
 - Second path (Marija has not allowed SMS reading): `index.html?pot=B`
@@ -19,7 +11,7 @@ On a computer the app is shown in an Android phone frame, with the persona, the 
 
 Marija, 71, retired. She is fairly confident in her abilities to recognise online threats, gets suspicious SMS messages, does not trust AI and often asks her grandson Luka to help. Luka installed Ribolovec for her and is her trusted contact.
 
-When she gets a suspicious message her instinct is to ignore it, the problem is the messages that she is unsure about or that don't look suspicious. Then she turns to the app to tell her whether the message is trustworthy or not. Marija wants Ribolovec to be easy to use as she often feels lost when encountering new technologies.
+When she gets a suspicious message, her instinct is to ignore it, the problem is the messages that she is unsure about or that don't look suspicious. Then she turns to the app to tell her whether the message is trustworthy or not. Marija wants Ribolovec to be easy to use as she often feels lost when encountering new technologies.
 
 Currently she just deletes the message or asks her grandson Luka if she is unsure. For her to turn to the app, it has to be trustworthy and easier to use than contacting her grandson or some other younger relative.
 
