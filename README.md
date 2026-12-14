@@ -22,6 +22,12 @@ Dve poti po diagramu poteka (izbira na levi strani ali z `?pot=B` v naslovu):
 - Prazno stanje: zavihek *Preverjanja*, preden je preverjeno kakšno sporočilo.
 - Stanja napake: prijava brez interneta, Luka se ne oglasi, preklicano deljenje zaslona.
 - Ena lestvica povsod: 1–10 z besedami in barvo.
+- Ločeni vprašanji: ali je uporabnik odgovoril (izpostavljenost) in ali je poslal denar ali podatke (viktimizacija).
+- Nastavitev velikosti besedila in povečave zaslona (gumb Aa).
+
+## Učenje
+
+Zavihek *Učenje* ima šest kratkih lekcij o prevarah. Vsaka se konča s preizkusom s štirimi sporočili. Kdor prepozna vsa štiri, ujame risano ribico, ki se doda v njegov ulov.
 
 ## Tehnično
 
