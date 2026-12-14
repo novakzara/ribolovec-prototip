@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ribolovec – prototip (Android)</title>
+<meta name="claude:search" content="Klikljiv prototip Android aplikacije Ribolovec, ki starejšim pomaga preveriti sumljiv SMS. Uporabnik gre skozi scenarij: obvestilo z oceno 9/10, klic zaupni osebi, klic prostovoljki in prijava prevare. Telefon v okvirju z navodili za testiranje ob strani. Mock-up mobilne aplikacije v slogu Material 3.">
+<meta name="description" content="Klikljiv prototip aplikacije Ribolovec: Marija preveri sumljiv SMS. Skupina 4, Interaktivno oblikovanje tehnologij, FDV 2026/27.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- Material 3 tokens (Ribolovec: modra, mirna, velik kontrast) ---------- */
+:root{
+  --primary:#2F5DA8; --on-primary:#fff; --primary-container:#D8E2FF; --on-primary-container:#001A43;
+  --surface:#FBF8FF; --surface-c:#EFEDF4; --surface-ch:#E9E7EF; --on-surface:#1A1B21; --on-surface-v:#44464F;
+  --outline:#757780; --outline-v:#C5C6D0;
+  --red:#B3261E; --red-c:#F9DEDC; --on-red-c:#410E0B;
+  --yellow:#7A5900; --yellow-c:#FFDF9E; --green:#1E6B37; --green-c:#C3EFC9;
+  --shadow:0 1px 3px rgba(0,0,0,.15),0 1px 2px rgba(0,0,0,.1);
+  --font:'Roboto',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:var(--font);background:#E6E8EE;color:var(--on-surface);display:flex;align-items:center;justify-content:center;gap:40px;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+svg{display:block;flex:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- Stranska plošča (za testne uporabnike in ocenjevalce) ---------- */
+.panel{width:360px;max-height:92vh;overflow:auto;background:#fff;border-radius:20px;padding:24px;box-shadow:0 2px 12px rgba(0,0,0,.08);font-size:16px;line-height:1.5}
+.panel h1{font-size:22px;margin:0 0 4px}
+.panel h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--on-surface-v);margin:20px 0 6px}
+.panel p{margin:6px 0}
+.panel .task{background:var(--primary-container);color:var(--on-primary-container);border-radius:14px;padding:14px 16px;font-size:17px}
+.panel .seg{display:flex;flex-direction:column;gap:8px}
+.panel .seg label{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--outline-v);border-radius:12px;padding:10px 12px;cursor:pointer}
+.panel .seg input{margin-top:4px;accent-color:var(--primary);width:18px;height:18px}
+.panel .seg label:has(input:checked){border-color:var(--primary);background:#F2F5FD}
+.restart{margin-top:14px;width:100%;height:48px;border-radius:24px;border:1.5px solid var(--outline);background:#fff;font-weight:500}
+.panel details{margin-top:14px;border-top:1px solid var(--outline-v);padding-top:10px}
+.panel summary{cursor:pointer;font-weight:500;min-height:32px}
+.flow{list-style:none;padding:0;margin:8px 0 0;font-size:14px}
+.flow li{padding:5px 8px 5px 28px;border-radius:8px;position:relative;color:var(--on-surface-v)}
+.flow li::before{content:"";position:absolute;left:9px;top:11px;width:10px;height:10px;border-radius:50%;border:2px solid var(--outline-v)}
+.flow li.d::before{border-radius:2px;transform:rotate(45deg);width:9px;height:9px}
+.flow li.seen{color:var(--on-surface)}
+.flow li.seen::before{background:var(--primary);border-color:var(--primary)}
+.flow li.now{background:var(--primary-container);color:var(--on-primary-container);font-weight:500}
+.flow li.no{color:var(--red)}
+.small{font-size:14px;color:var(--on-surface-v)}
+
+/* ---------- Telefon ---------- */
+.device{position:relative;width:412px;height:892px;border-radius:44px;background:#111;padding:10px;box-shadow:0 30px 60px rgba(20,30,60,.28);transform-origin:center;flex:none}
+.screen{position:relative;width:100%;height:100%;border-radius:36px;overflow:hidden;background:var(--surface);display:flex;flex-direction:column;font-size:18px;line-height:1.45}
+.statusbar{height:36px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 22px 0 26px;font-size:14px;font-weight:500;z-index:30;position:relative}
+.statusbar .icons{display:flex;gap:6px;align-items:center}
+.statusbar svg{width:16px;height:16px}
+.share-dot{display:none;background:#D93025;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-right:6px}
+.sharing .share-dot{display:inline-block}
+.camera{position:absolute;top:12px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#111;z-index:31}
+.view{flex:1;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.navbar{height:48px;flex:none;display:flex;justify-content:space-around;align-items:center;z-index:30;background:inherit}
+.navbar button{width:72px;height:44px;border:0;background:none;display:grid;place-items:center;border-radius:22px;color:var(--on-surface-v)}
+.navbar button:active{background:rgba(0,0,0,.08)}
+.navbar svg{width:22px;height:22px}
+.dark .statusbar,.dark .navbar{color:#fff}
+.dark .navbar button{color:#fff}
+
+/* ---------- Sistemski zasloni ---------- */
+.lock{flex:1;display:flex;flex-direction:column;color:#fff;background:linear-gradient(170deg,#3B5F8F 0%,#24395D 55%,#172744 100%);padding:28px 16px 12px}
+.lock .time{font-size:88px;font-weight:400;text-align:center;line-height:1;margin-top:28px;letter-spacing:-2px}
+.lock .date{text-align:center;font-size:18px;opacity:.9;margin-top:10px}
+.notifs{margin-top:34px;display:flex;flex-direction:column;gap:8px}
+.notif{display:flex;gap:12px;text-align:left;width:100%;border:0;border-radius:24px;background:rgba(255,255,255,.94);color:var(--on-surface);padding:14px 16px;box-shadow:var(--shadow);animation:drop .5s ease-out both}
+.notif .ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none}
+.notif .meta{font-size:13px;color:var(--on-surface-v)}
+.notif .t{font-weight:700;font-size:17px;line-height:1.3}
+.notif .b{font-size:16px;line-height:1.35;margin-top:2px}
+.notif .act{display:inline-block;margin-top:8px;font-weight:500;color:var(--primary);font-size:16px}
+.notif.alert{border-left:6px solid var(--red)}
+@keyframes drop{from{opacity:0;transform:translateY(-24px)}to{opacity:1;transform:none}}
+.unlock{margin-top:auto;align-self:center;border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:24px;padding:12px 22px;font-size:16px;display:flex;gap:8px;align-items:center}
+.unlock svg{width:20px;height:20px}
+.launcher{flex:1;display:flex;flex-direction:column;background:linear-gradient(170deg,#3B5F8F 0%,#24395D 55%,#172744 100%);color:#fff;padding:24px 20px}
+.launcher .clock{font-size:56px;line-height:1}
+.launcher .date{opacity:.9}
+.apps{margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:24px}
+.app-ic{border:0;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:15px}
+.app-ic .sq{width:68px;height:68px;border-radius:22px;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.app-ic .sq svg{width:36px;height:36px}
+.recents{flex:1;background:#2A2D35;display:flex;flex-direction:column;gap:16px;padding:24px;overflow:auto;color:#fff}
+.rec-card{border:0;background:#fff;color:var(--on-surface);border-radius:20px;padding:16px;display:flex;align-items:center;gap:14px;text-align:left;font-size:18px}
+.rec-card .sq{width:44px;height:44px;border-radius:14px;display:grid;place-items:center}
+.rec-card .sq svg{width:26px;height:26px}
+
+/* Sporočila (sistemska aplikacija) */
+.topbar{height:64px;flex:none;display:flex;align-items:center;gap:6px;padding:0 6px 0 4px;background:var(--surface)}
+.topbar h1{font-size:22px;font-weight:400;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon-btn{width:48px;height:48px;border:0;background:none;border-radius:24px;display:grid;place-items:center;color:var(--on-surface)}
+.icon-btn:active{background:rgba(0,0,0,.08)}
+.icon-btn svg{width:24px;height:24px}
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden}
+.thread-row{display:flex;gap:14px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:12px 16px;min-height:76px}
+.thread-row:active{background:rgba(0,0,0,.05)}
+.avatar{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:500;font-size:20px;flex:none}
+.thread-row .nm{font-size:18px}
+.thread-row .pv{font-size:16px;color:var(--on-surface-v);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:250px}
+.thread-row.unread .nm,.thread-row.unread .pv{font-weight:700;color:var(--on-surface)}
+.thread-row .tm{margin-left:auto;font-size:14px;color:var(--on-surface-v);align-self:flex-start;margin-top:6px}
+.bubbles{padding:16px;display:flex;flex-direction:column;gap:8px}
+.daylabel{text-align:center;font-size:14px;color:var(--on-surface-v);margin:6px 0}
+.bubble{max-width:82%;background:var(--surface-ch);border-radius:22px 22px 22px 6px;padding:12px 16px;font-size:19px;line-height:1.4}
+.bubble.me{align-self:flex-end;background:var(--primary-container);border-radius:22px 22px 6px 22px}
+.bubble a{color:var(--primary);text-decoration:underline}
+.btime{font-size:13px;color:var(--on-surface-v);padding-left:6px}
+.rb-chip{display:flex;gap:10px;align-items:center;width:100%;border:0;text-align:left;background:var(--red-c);color:var(--on-red-c);border-radius:16px;padding:12px 14px;margin-top:4px;font-size:17px}
+.rb-chip svg{width:26px;height:26px}
+.rb-chip b{display:block}
+.compose{flex:none;display:flex;gap:8px;align-items:center;padding:8px 12px}
+.compose .fld{flex:1;height:52px;border-radius:26px;background:var(--surface-ch);display:flex;align-items:center;padding:0 18px;color:var(--on-surface-v);font-size:17px}
+.bubble-float{position:absolute;right:14px;bottom:86px;display:flex;align-items:center;gap:10px;border:0;background:var(--primary);color:#fff;border-radius:30px;padding:12px 18px 12px 12px;box-shadow:0 6px 18px rgba(0,0,0,.3);font-size:18px;font-weight:500;z-index:10;animation:drop .4s ease-out both}
+.bubble-float .fishc{width:40px;height:40px;border-radius:50%;background:#fff;display:grid;place-items:center}
+
+/* ---------- Ribolovec ---------- */
+.rb-top{height:64px;flex:none;display:flex;align-items:center;gap:4px;padding:0 8px 0 4px;background:var(--surface)}
+.rb-top.home{padding-left:16px;gap:10px}
+.rb-top h1{font-size:22px;font-weight:400;margin:0;flex:1}
+.rb-top .logo{width:36px;height:24px}
+.share-banner{display:flex;align-items:center;gap:10px;background:#D93025;color:#fff;padding:8px 8px 8px 16px;font-size:16px;font-weight:500}
+.share-banner span{flex:1}
+.share-banner button{border:0;background:#fff;color:#B3261E;border-radius:20px;height:40px;padding:0 16px;font-weight:700;font-size:15px}
+.pad{padding:8px 16px 24px;display:flex;flex-direction:column;gap:16px}
+.h-screen{font-size:28px;line-height:1.2;font-weight:400;margin:6px 0 0}
+.lead{font-size:18px;margin:0;color:var(--on-surface-v)}
+.card{background:var(--surface-c);border-radius:16px;padding:16px}
+.card.out{background:var(--surface);border:1px solid var(--outline-v)}
+.card h2{font-size:18px;font-weight:500;margin:0 0 6px}
+.card p{margin:0}
+.row{display:flex;gap:14px;align-items:center}
+.row .grow{flex:1}
+.status-ok{background:var(--green-c);color:#06210F}
+.status-off{background:var(--yellow-c);color:#261A00}
+.status-alert{background:var(--red-c);color:var(--on-red-c);border:0;width:100%;text-align:left;display:flex;gap:14px;align-items:center;border-radius:16px;padding:16px}
+.circle{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none}
+.circle svg{width:26px;height:26px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;border-radius:28px;border:0;font-size:18px;font-weight:500;padding:12px 24px;text-align:center;line-height:1.25}
+.btn svg{width:24px;height:24px}
+.btn-filled{background:var(--primary);color:#fff}
+.btn-filled:active{background:#244C8C}
+.btn-tonal{background:var(--primary-container);color:var(--on-primary-container)}
+.btn-out{background:transparent;border:1.5px solid var(--outline);color:var(--primary)}
+.btn-red{background:var(--red);color:#fff}
+.btn-text{background:none;color:var(--primary);min-height:48px}
+.btn-big{min-height:72px;font-size:20px;border-radius:36px}
+.btn:disabled{opacity:.5}
+.stack{display:flex;flex-direction:column;gap:12px}
+.list{display:flex;flex-direction:column;background:var(--surface-c);border-radius:16px;overflow:hidden}
+.list-item{display:flex;gap:14px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:14px 16px;min-height:72px;font-size:18px}
+.list-item+.list-item{border-top:1px solid var(--outline-v)}
+.list-item:active{background:rgba(0,0,0,.05)}
+.list-item .sub{display:block;font-size:15px;color:var(--on-surface-v)}
+.list-item .chev{width:24px;height:24px;color:var(--on-surface-v)}
+.section{font-size:16px;font-weight:500;color:var(--primary);margin:8px 4px -4px}
+
+/* Bottom navigation (Material 3) */
+.bnav{height:84px;flex:none;display:flex;background:var(--surface-c)}
+.bnav button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:15px;font-weight:500;color:var(--on-surface-v)}
+.bnav .ind{width:64px;height:32px;border-radius:16px;display:grid;place-items:center}
+.bnav .ind svg{width:26px;height:26px}
+.bnav button.on{color:var(--on-surface)}
+.bnav button.on .ind{background:var(--primary-container);color:var(--on-primary-container)}
+.badge-dot{position:relative}
+.badge-dot::after{content:"";position:absolute;top:2px;right:14px;width:10px;height:10px;border-radius:50%;background:var(--red)}
+
+/* Ocena tveganja 1–10 */
+.risk{border-radius:24px;padding:20px;color:#fff;background:var(--red)}
+.risk.mid{background:var(--yellow-c);color:#261A00}
+.risk.low{background:var(--green-c);color:#06210F}
+.risk .top{display:flex;align-items:center;gap:16px}
+.risk .num{font-size:56px;font-weight:700;line-height:1}
+.risk .num small{font-size:24px;font-weight:500;opacity:.9}
+.risk .word{font-size:24px;font-weight:500;line-height:1.2}
+.scale{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:16px}
+.scale span{height:14px;border-radius:4px;background:rgba(255,255,255,.3)}
+.scale span.on{background:#fff}
+.scale-l{display:flex;justify-content:space-between;font-size:14px;margin-top:6px;opacity:.95}
+.quote{background:var(--surface);border-radius:12px;padding:12px 14px;font-size:18px;margin-top:8px;border:1px solid var(--outline-v)}
+mark{background:#FFE08A;color:inherit;border-radius:3px;padding:0 2px;text-decoration:underline 2px var(--red);text-underline-offset:4px}
+.reasons{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:12px}
+.reasons li{display:flex;gap:12px}
+.reasons .n{width:30px;height:30px;border-radius:50%;background:var(--on-surface);color:#fff;font-size:16px;font-weight:700;display:grid;place-items:center;flex:none;margin-top:1px}
+.steps{margin:8px 0 0;padding-left:0;list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:10px}
+.steps li{counter-increment:s;display:flex;gap:12px}
+.steps li::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--primary);color:#fff;font-size:16px;font-weight:700;display:grid;place-items:center;flex:none;margin-top:1px}
+.ask-q{font-size:22px;font-weight:500;margin:8px 0 0}
+.ai-note{font-size:15px;color:var(--on-surface-v);margin:0;display:flex;gap:8px}
+.ai-note svg{width:20px;height:20px;margin-top:2px}
+.contact{display:flex;gap:14px;align-items:center}
+.contact .avatar{width:56px;height:56px;font-size:22px}
+.contact .nm{font-size:20px;font-weight:500}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 28px;gap:12px;color:var(--on-surface-v)}
+.empty .ill{width:150px;height:110px}
+.empty h2{color:var(--on-surface);font-size:22px;font-weight:500;margin:0}
+.empty p{margin:0}
+.hist{display:flex;gap:14px;align-items:center;width:100%;border:0;background:var(--surface-c);border-radius:16px;padding:14px 16px;text-align:left;font-size:18px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:700;border-radius:8px;padding:4px 10px;background:var(--red);color:#fff}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:14px}
+.spinner{width:64px;height:64px;border-radius:50%;border:6px solid var(--primary-container);border-top-color:var(--primary);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.big-ic{width:96px;height:96px;border-radius:50%;display:grid;place-items:center}
+.big-ic svg{width:52px;height:52px}
+.error-box{background:var(--red-c);color:var(--on-red-c);border-radius:16px;padding:16px;display:flex;gap:12px}
+.error-box svg{width:28px;height:28px;flex:none;color:var(--red)}
+.error-box b{display:block;font-size:19px;margin-bottom:4px}
+.info-box{background:var(--primary-container);color:var(--on-primary-container);border-radius:16px;padding:14px 16px;display:flex;gap:12px;font-size:17px}
+.info-box svg{width:24px;height:24px;flex:none;margin-top:2px}
+
+/* Klic */
+.call{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;background:#1F2A3A;color:#fff;padding:40px 24px 24px;text-align:center}
+.call>*{flex:none}
+.call .caption{flex:1 1 auto}
+.call .avatar{width:112px;height:112px;font-size:44px;margin-top:20px}
+.call .who{font-size:32px;margin-top:20px}
+.call .rel{font-size:18px;opacity:.85}
+.call .st{font-size:20px;margin-top:12px;opacity:.95;min-height:30px}
+.call .end{margin-top:auto;width:80px;height:80px;border-radius:50%;border:0;background:#D93025;color:#fff;display:grid;place-items:center}
+.call .end svg{width:36px;height:36px;transform:rotate(135deg)}
+.call .endl{font-size:16px;margin-top:8px;opacity:.9}
+.dots::after{content:"";animation:dots 1.5s steps(4) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.caption{width:100%;margin-top:20px;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:10px;text-align:left;overflow:auto}
+.cap{background:rgba(255,255,255,.12);border-radius:16px;padding:12px 14px;font-size:18px;animation:drop .4s ease-out both}
+.cap b{display:block;font-size:14px;opacity:.8;font-weight:500}
+.cap.me{background:rgba(216,226,255,.22)}
+.call-q{flex:none;width:100%;background:#fff;color:var(--on-surface);border-radius:20px;padding:16px;margin-top:14px;display:flex;flex-direction:column;gap:10px;animation:drop .4s ease-out both}
+.call-q p{margin:0;font-size:17px}
+
+/* Dialogi (Android) */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:24px;z-index:40;animation:fade .2s both}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.dialog{background:#ECEEF4;border-radius:28px;padding:24px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:14px}
+.dialog .dic{align-self:center;width:28px;height:28px;color:var(--primary)}
+.dialog h2{font-size:22px;font-weight:400;margin:0;text-align:center;line-height:1.3}
+.dialog p{margin:0;font-size:16px;color:var(--on-surface-v)}
+.dialog .acts{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.dialog .acts .btn{min-height:52px}
+.snackbar{position:absolute;left:12px;right:12px;bottom:96px;background:#2F3036;color:#F1F0F7;border-radius:8px;padding:14px 16px;font-size:16px;display:flex;align-items:center;gap:10px;z-index:35;animation:drop .3s both;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.snackbar svg{width:22px;height:22px;color:#8FD6A0}
+.toggle{width:52px;height:32px;border-radius:16px;background:var(--surface-ch);border:2px solid var(--outline);position:relative;flex:none}
+.toggle::after{content:"";position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:var(--outline)}
+.toggle.on{background:var(--primary);border-color:var(--primary)}
+.toggle.on::after{left:24px;width:24px;height:24px;top:2px;background:#fff}
+
+/* Naloga na mobilnem */
+.task-fab{display:none}
+.task-sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;display:none;align-items:flex-end}
+.task-sheet.open{display:flex}
+.task-sheet .in{background:#fff;border-radius:28px 28px 0 0;padding:24px 20px 28px;max-height:90vh;overflow:auto;width:100%;font-size:17px;line-height:1.5}
+.task-sheet h2{margin:0 0 8px;font-size:22px}
+
+@media (max-width:900px){
+  body{gap:0;background:var(--surface);display:block}
+  .panel{display:none}
+  .device{width:100vw;height:100vh;height:100dvh;border-radius:0;padding:0;box-shadow:none;transform:none!important}
+  .screen{border-radius:0}
+  .camera{display:none}
+  .task-fab{display:block;position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:90;border:0;background:rgba(0,0,0,.65);color:#fff;border-radius:14px;padding:4px 12px;font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+
+<aside class="panel" aria-label="Navodila za prototip">
+  <h1>Ribolovec · prototip</h1>
+  <p class="small">Skupina 4 · Interaktivno oblikovanje tehnologij · FDV 2026/27 · Android</p>
+
+  <h2>Persona</h2>
+  <p><b>Marija, 71 let</b>, upokojenka. Telefon uporablja vsak dan, največ za klice in SMS-e. Umetni inteligenci ne zaupa povsem. Ko ni prepričana, vpraša vnuka <b>Luka</b>, ki ji je namestil Ribolovca in je njena zaupna oseba.</p>
+
+  <h2>Vaša naloga</h2>
+  <div class="task" id="taskText"></div>
+
+  <h2>Pot po diagramu poteka</h2>
+  <div class="seg">
+    <label><input type="radio" name="path" value="A" checked> <span><b>Glavna pot</b><br><span class="small">Marija je Ribolovcu dovolila branje SMS-ov.</span></span></label>
+    <label><input type="radio" name="path" value="B"> <span><b>Druga pot</b><br><span class="small">Marija branja ni dovolila, zato deli zaslon.</span></span></label>
+  </div>
+  <button class="restart" id="restart">Začni znova</button>
+
+  <details>
+    <summary>Za ocenjevalce: kje v diagramu ste</summary>
+    <ol class="flow" id="flow"></ol>
+    <p class="small">Krog = korak, romb = odločitev. Rdeče je veja »Ne«.</p>
+  </details>
+</aside>
+
+<div class="device" id="device">
+  <div class="screen" id="screen">
+    <div class="camera"></div>
+    <div class="statusbar" id="statusbar">
+      <span><span class="share-dot">Deljenje</span><span id="clock">9:42</span></span>
+      <span class="icons" id="sysicons"></span>
+    </div>
+    <div class="view" id="view"></div>
+    <nav class="navbar" id="navbar" aria-label="Sistemska navigacija">
+      <button data-sys="recents" aria-label="Nedavne aplikacije"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
+      <button data-sys="home" aria-label="Domov"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7.5"/></svg></button>
+      <button data-sys="back" aria-label="Nazaj"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M17 4.5v15L5.5 12z"/></svg></button>
+    </nav>
+  </div>
+</div>
+
+<button class="task-fab" id="taskFab">Naloga</button>
+<div class="task-sheet" id="taskSheet" role="dialog" aria-modal="true" aria-labelledby="ts-h">
+  <div class="in">
+    <h2 id="ts-h">Pozdravljeni!</h2>
+    <p>Predstavljajte si, da ste <b>Marija, 71 let</b>. Ko niste prepričani, vprašate vnuka <b>Luka</b>, ki vam je namestil aplikacijo Ribolovec.</p>
+    <div class="task" id="taskText2" style="background:var(--primary-container);border-radius:14px;padding:14px 16px;margin:12px 0"></div>
+    <p class="small">Ni pravilnih ali napačnih odgovorov. Preizkušamo aplikacijo, ne vas.</p>
+    <button class="btn btn-filled" id="taskGo" style="margin-top:12px">Začni</button>
+    <button class="btn btn-text" id="taskRestart">Začni znova od začetka</button>
+  </div>
+</div>
+
+<script>
+(()=>{
+/* =================== Ikone =================== */
+const I = {
+  back:'<path d="M20 12H5M11 5l-7 7 7 7"/>',
+  chev:'<path d="M9 5l7 7-7 7"/>',
+  close:'<path d="M6 6l12 12M18 6L6 18"/>',
+  home:'<path d="M3.5 11L12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/>',
+  list:'<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+  help:'<circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1 1-1.1 1.8M12 17h.01"/>',
+  phone:'<path d="M5 3.5h3.5l1.8 4.6-2.3 1.5a11 11 0 0 0 6.4 6.4l1.5-2.3 4.6 1.8V19a2 2 0 0 1-2 2A17 17 0 0 1 3 5.5a2 2 0 0 1 2-2z"/>',
+  msg:'<path d="M4 5h16v11H9l-5 4z"/>',
+  warn:'<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5h.01"/>',
+  stop:'<circle cx="12" cy="12" r="9.5"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>',
+  check:'<circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.5l3 3 6-6.5"/>',
+  tick:'<path d="M5 12.5l4.5 4.5L19 7"/>',
+  shield:'<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+  share:'<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 8v6M9.5 10.5L12 8l2.5 2.5"/>',
+  person:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',
+  flag:'<path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  lock:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+  info:'<circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5h.01"/>',
+  wifi:'<path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1" fill="currentColor"/>',
+  nowifi:'<path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><path d="M3 3l18 18"/>',
+  signal:'<path d="M4 20h2v-4H4zM9 20h2v-8H9zM14 20h2V8h-2zM19 20h2V4h-2z" fill="currentColor" stroke="none"/>',
+  batt:'<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10v4"/><rect x="5" y="9" width="10" height="6" fill="currentColor" stroke="none"/>',
+  bank:'<path d="M3 9l9-5 9 5M5 9v9M19 9v9M9.5 9v9M14.5 9v9M3 20h18"/>',
+  book:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/>',
+  swipe:'<path d="M12 19V5M6 11l6-6 6 6"/>',
+  wa:'<circle cx="12" cy="12" r="9"/>',
+  send:'<path d="M4 12l16-8-6 16-3-7z"/>'
+};
+const ic = (n, extra='') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${I[n]}</svg>`;
+const fishSvg = (c1='#2F5DA8', c2='#001A43') => `<svg viewBox="0 0 40 28" aria-hidden="true"><path d="M6 14C12 4 26 4 34 14 26 24 12 24 6 14z" fill="${c1}"/><path d="M8 14L1 7q2 7 0 14z" fill="${c2}"/><circle cx="28" cy="12" r="2" fill="#fff"/></svg>`;
+
+/* =================== Vsebina =================== */
+const SCAM = {
+  from:'+43 660 2663907',
+  text:'Zivjo mama telefon mi je padel v vodo, imam novo stevilko. Poslji mi sporocilo na WhatsApp. +38641844546',
+  html:'Zivjo <mark>mama</mark> telefon mi je padel v vodo, <mark>imam novo stevilko</mark>. <mark>Poslji mi sporocilo na WhatsApp</mark>. <mark>+38641844546</mark>',
+  score:9
+};
+const TASK = {
+  A:'Na telefon vam pride SMS z neznane številke. Ugotovite, ali je varen. Ker niste povsem prepričani, se posvetujte z nekom, ki mu zaupate. Na koncu poskrbite, da sporočilo ne bo več nevarno vam ali drugim.',
+  B:'Na telefon vam pride SMS z neznane številke. Z Ribolovcem ugotovite, ali je varen. Ker niste povsem prepričani, se posvetujte z nekom, ki mu zaupate. Na koncu poskrbite, da sporočilo ne bo več nevarno vam ali drugim.'
+};
+
+/* =================== Diagram poteka (za ocenjevalce) =================== */
+const FLOW = [
+  ['start','SMS z neznane številke pride',''],
+  ['perm','Je uporabnik dovolil branje sporočil?','d'],
+  ['share','Ne: uporabnik odpre Ribolovca in deli zaslon','no'],
+  ['notif','Da: Ribolovec preveri sam, obvestilo z oceno 1–10',''],
+  ['result','Ocena 1–10, besede in razlogi',''],
+  ['unsure','Je uporabnik še v dvomih?','d'],
+  ['ask','Ribolovec predlaga zaupno osebo',''],
+  ['avail','Je zaupna oseba dosegljiva?','d'],
+  ['noanswer','Ne: Luka se ne oglasi','no'],
+  ['helpline','Klic na pomoč Ribolovca (prostovoljka)',''],
+  ['scam','Je sporočilo prevara?','d'],
+  ['paid','Je uporabnik že kaj poslal ali plačal?','d'],
+  ['urgent','Da: nujni koraki (banka, kartica, policija)',''],
+  ['report','Ne: izbriše in prijavi z enim dotikom',''],
+  ['error','Napaka: ni povezave, poskusi znova','no'],
+  ['end','Konec: prevara preprečena in prijavljena','']
+];
+const SCREEN_FLOW = {
+  lock:['start','perm'], msgThread:['start'], launcher:[], shareIntro:['share'], shareStep:['share'], checking:['share'],
+  result:['result','unsure'], ask:['ask','avail'], callLuka:['avail'], lukaNo:['noanswer'], lukaSms:['noanswer'],
+  callHelp:['helpline','scam','paid'], replied:['paid'], urgent:['urgent'], report:['report'], done:['end']
+};
+
+/* =================== Stanje =================== */
+let S;
+function freshState(path){
+  return {
+    path,                     // 'A' dovoljeno branje, 'B' ni dovoljeno
+    readOn: path==='A',
+    stack:[{s:'lock'}],
+    tab:'home',
+    sharing:false,
+    resolved:false,           // sporočilo izbrisano in prijavljeno
+    smsDeleted:false,
+    history:[],
+    reportTries:0,
+    lukaTries:0,
+    lukaTexted:false,
+    offline:false,
+    seen:new Set(),
+    noBranch:new Set(),
+    opened:new Set(),         // za nedavne aplikacije
+    dialog:null,
+    snack:null
+  };
+}
+let timers=[];
+const later=(fn,ms)=>timers.push(setTimeout(fn,ms));
+const clearTimers=()=>{timers.forEach(clearTimeout);timers=[]};
+
+const cur=()=>S.stack[S.stack.length-1];
+function go(s,p={}){clearTimers();S.dialog=null;S.stack.push({s,...p});render(true)}
+function replace(s,p={}){clearTimers();S.dialog=null;S.stack[S.stack.length-1]={s,...p};render(true)}
+function reset(s,p={}){clearTimers();S.dialog=null;S.stack=[{s,...p}];render(true)}
+function back(){
+  clearTimers();
+  if(S.dialog){S.dialog=null;render();return}
+  const c=cur().s;
+  if(['callLuka','callHelp','callOther','checking'].includes(c)) return; // med klicem/preverjanjem tipka Nazaj ne prekine
+  if(S.stack.length>1){S.stack.pop();render(true);return}
+  if(c==='rb'){reset('launcher');return}
+  if(c!=='lock' && c!=='launcher') reset('launcher');
+}
+function snack(t){S.snack=t;render();later(()=>{S.snack=null;render()},3500)}
+
+/* =================== Pomožne komponente =================== */
+const topbar=(title,{backBtn=true,cls=''}={})=>`<header class="rb-top ${cls}">${backBtn?`<button class="icon-btn" data-act="back" aria-label="Nazaj">${ic('back')}</button>`:''}<h1>${title}</h1></header>`;
+const shareBanner=()=>S.sharing?`<div class="share-banner">${ic('share','style="width:22px;height:22px"')}<span>Zaslon delite z Ribolovcem</span><button data-act="stopShare">Ustavi</button></div>`:'';
+const scaleBar=n=>`<div class="scale" aria-hidden="true">${Array.from({length:10},(_,i)=>`<span class="${i<n?'on':''}"></span>`).join('')}</div><div class="scale-l" aria-hidden="true"><span>1 varno</span><span>10 prevara</span></div>`;
+function riskBlock(){
+  return `<section class="risk" aria-label="Ocena tveganja ${SCAM.score} od 10, zelo verjetno prevara">
+    <div class="top"><span class="circle" style="background:rgba(255,255,255,.2);width:64px;height:64px">${ic('stop','style="width:36px;height:36px"')}</span>
+    <div><div class="num">${SCAM.score}<small>/10</small></div><div class="word">Zelo verjetno prevara</div></div></div>
+    ${scaleBar(SCAM.score)}
+  </section>`;
+}
+
+/* =================== Zasloni =================== */
+const V = {};
+
+V.lock=()=>{
+  const n=[];
+  if(!S.resolved){
+    if(S.readOn) n.push(`<button class="notif alert" data-go="result" style="animation-delay:.9s">
+      <span class="ic" style="background:var(--primary)">${fishSvg('#fff','#D8E2FF').replace('<svg','<svg style="width:26px;height:18px"')}</span>
+      <span><span class="meta">Ribolovec · zdaj</span><span class="t" style="display:block">9/10 – zelo verjetno prevara</span>
+      <span class="b" style="display:block">SMS s številke ${SCAM.from}. Ne odgovarjajte, dokler ne preverite.</span><span class="act">Poglejte, zakaj</span></span></button>`);
+    n.push(`<button class="notif" data-act="openThread" style="animation-delay:.4s">
+      <span class="ic" style="background:#1A73E8;color:#fff">${ic('msg','style="width:20px;height:20px"')}</span>
+      <span><span class="meta">Sporočila · zdaj</span><span class="t" style="display:block">${SCAM.from}</span>
+      <span class="b" style="display:block">${SCAM.text.slice(0,60)}…</span></span></button>`);
+  }
+  return `<div class="lock"><div class="time">9:42</div><div class="date">ponedeljek, 14. december</div>
+    <div class="notifs">${n.join('')}</div>
+    <button class="unlock" data-act="unlock">${ic('swipe')} Odkleni</button></div>`;
+};
+
+V.launcher=()=>`<div class="launcher"><div class="clock">9:42</div><div class="date">ponedeljek, 14. december</div>
+  <div class="apps">
+    <button class="app-ic" data-act="openMessages"><span class="sq" style="background:#1A73E8">${ic('msg')}</span>Sporočila</button>
+    <button class="app-ic" data-act="openRb"><span class="sq" style="background:#fff">${fishSvg().replace('<svg','<svg style="width:44px;height:30px"')}</span>Ribolovec</button>
+    <button class="app-ic" data-act="openPhone"><span class="sq" style="background:#1E8E3E">${ic('phone')}</span>Telefon</button>
+  </div></div>`;
+
+V.recents=()=>{
+  const apps=[...S.opened];
+  return `<div class="recents"><p style="margin:0;font-size:18px">Nedavne aplikacije</p>
+  ${apps.length?apps.map(a=>`<button class="rec-card" data-act="${a==='rb'?'openRb':a==='msg'?'openMessages':'openPhone'}"><span class="sq" style="background:${a==='rb'?'var(--primary-container)':a==='msg'?'#1A73E8':'#1E8E3E'};color:#fff">${a==='rb'?fishSvg().replace('<svg','<svg style="width:30px;height:20px"'):ic(a==='msg'?'msg':'phone')}</span>${a==='rb'?'Ribolovec':a==='msg'?'Sporočila':'Telefon'}</button>`).join(''):'<p style="opacity:.8">Ni nedavnih aplikacij.</p>'}
+  <button class="btn btn-tonal" data-act="home" style="margin-top:auto">Na začetni zaslon</button></div>`;
+};
+
+/* --- Sistemska aplikacija Sporočila --- */
+V.messages=()=>{
+  const rows=[];
+  if(!S.smsDeleted) rows.push(`<button class="thread-row ${S.resolved?'':'unread'}" data-act="openThread"><span class="avatar" style="background:#E8DEF8">${ic('person','style="width:26px;height:26px"')}</span><span style="min-width:0"><span class="nm" style="display:block">${SCAM.from}</span><span class="pv" style="display:block">${SCAM.text}</span></span><span class="tm">9:41</span></button>`);
+  rows.push(`<button class="thread-row" data-go="msgOther" data-who="luka"><span class="avatar" style="background:#C3EFC9">L</span><span style="min-width:0"><span class="nm" style="display:block">Luka</span><span class="pv" style="display:block">${S.lukaTexted?'Ti: Luka, dobila sem čudno sporočilo…':'Se vidimo v nedeljo na kosilu!'}</span></span><span class="tm">${S.lukaTexted?'9:45':'sob.'}</span></button>`);
+  rows.push(`<button class="thread-row" data-go="msgOther" data-who="lekarna"><span class="avatar" style="background:#FFDF9E">L</span><span style="min-width:0"><span class="nm" style="display:block">Lekarna</span><span class="pv" style="display:block">Vaše zdravilo je pripravljeno za prevzem.</span></span><span class="tm">pet.</span></button>`);
+  return `<div class="topbar" style="padding-left:16px"><h1>Sporočila</h1></div>${S.sharing?shareBanner():''}<div class="scroll">${rows.join('')}</div>`;
+};
+V.msgOther=({who})=>{
+  const d = who==='luka'
+    ? {n:'Luka',b:[['Se vidimo v nedeljo na kosilu!',0]].concat(S.lukaTexted?[[lukaText(),1]]:[])}
+    : {n:'Lekarna',b:[['Vaše zdravilo je pripravljeno za prevzem do petka. Lep pozdrav, vaša lekarna.',0]]};
+  return `<div class="topbar"><button class="icon-btn" data-act="back" aria-label="Nazaj">${ic('back')}</button><h1>${d.n}</h1></div>
+  <div class="scroll"><div class="bubbles">${d.b.map(([t,me])=>`<div class="bubble ${me?'me':''}">${t}</div>`).join('')}</div></div>
+  <div class="compose"><div class="fld">Besedilno sporočilo</div></div>`;
+};
+V.msgThread=()=>{
+  let extra='';
+  if(S.readOn && !S.resolved) extra=`<button class="rb-chip" data-go="result">${fishSvg('#B3261E','#410E0B').replace('<svg','<svg style="width:36px;height:24px"')}<span><b>Ribolovec: 9/10 – zelo verjetno prevara</b>Poglejte, zakaj</span>${ic('chev')}</button>`;
+  const float = (S.sharing && !S.readOn) ? `<button class="bubble-float" data-act="checkShared"><span class="fishc">${fishSvg().replace('<svg','<svg style="width:28px;height:20px"')}</span>Preveri to sporočilo</button>`:'';
+  return `<div class="topbar"><button class="icon-btn" data-act="back" aria-label="Nazaj">${ic('back')}</button><span class="avatar" style="background:#E8DEF8;width:40px;height:40px">${ic('person','style="width:22px;height:22px"')}</span><h1 style="font-size:20px">${SCAM.from}</h1></div>
+  ${S.sharing?shareBanner():''}
+  <div class="scroll"><div class="bubbles"><div class="daylabel">Danes · 9:41</div>
+    <div class="bubble">${SCAM.text.replace('+38641844546','<a>+38641844546</a>')}</div><span class="btime">SMS · 9:41</span>${extra}</div></div>
+  <div class="compose"><div class="fld">Besedilno sporočilo</div></div>${float}`;
+};
+V.phoneApp=()=>`<div class="topbar" style="padding-left:16px"><h1>Telefon</h1></div><div class="scroll"><p class="section" style="margin:8px 16px">Priljubljeni</p>
+  <div class="list" style="margin:8px 16px">
+    <button class="list-item" data-go="callLuka"><span class="avatar" style="background:#C3EFC9">L</span><span style="flex:1">Luka<span class="sub">vnuk · mobilni</span></span>${ic('phone','class="chev" style="color:var(--green)"')}</button>
+    <button class="list-item" data-go="callOther" data-who="hči"><span class="avatar" style="background:#FFD8E4">A</span><span style="flex:1">Ana<span class="sub">hči · mobilni</span></span>${ic('phone','class="chev" style="color:var(--green)"')}</button>
+  </div></div>`;
+
+/* --- Ribolovec: zavihki --- */
+function rbShell(inner, {badge=false}={}){
+  const t=S.tab;
+  const tab=(id,label,icon,b)=>`<button class="${t===id?'on':''}" data-tab="${id}" aria-current="${t===id?'page':'false'}"><span class="ind ${b?'badge-dot':''}">${ic(icon)}</span>${label}</button>`;
+  return `${inner}<nav class="bnav" aria-label="Glavni meni">${tab('home','Domov','home')}${tab('history','Preverjanja','list',badge)}${tab('help','Pomoč','help')}</nav>`;
+}
+V.rb=()=>{
+  const pending = !S.resolved && S.readOn;
+  let body='';
+  if(S.tab==='home'){
+    body=`<header class="rb-top home">${fishSvg().replace('<svg','<svg class="logo"')}<h1>Ribolovec</h1></header>${shareBanner()}
+    <div class="scroll"><div class="pad">
+      <p class="h-screen" style="margin-top:0">Dober dan, Marija</p>
+      ${pending?`<button class="status-alert" data-go="result"><span class="circle" style="background:var(--red);color:#fff">${ic('stop')}</span><span class="grow"><b style="display:block;font-size:19px">1 sumljivo sporočilo</b>9/10 – zelo verjetno prevara</span>${ic('chev','style="width:24px;height:24px"')}</button>`:''}
+      ${S.readOn
+        ? `<div class="card status-ok row"><span class="circle" style="background:var(--green);color:#fff">${ic('shield')}</span><span class="grow"><b>Ribolovec bdi nad vami.</b> Vsak SMS z neznane številke preveri sam.</span></div>`
+        : `<div class="card status-off"><div class="row"><span class="circle" style="background:var(--yellow);color:#fff">${ic('info')}</span><span class="grow"><b>Samodejno preverjanje je izklopljeno.</b> Sporočila lahko preverite sami.</span></div>
+           <button class="btn btn-out" data-go="consent" style="margin-top:12px;border-color:#7A5900;color:#4A3600">Vklopi samodejno preverjanje</button></div>`}
+      <button class="btn btn-filled btn-big" data-go="shareIntro">${ic('share')}Preveri sporočilo</button>
+      <p class="section">Ko niste prepričani</p>
+      <div class="list">
+        <button class="list-item" data-go="callLuka"><span class="avatar" style="background:#C3EFC9">L</span><span style="flex:1">Pokličite Luka<span class="sub">vnuk · vaša zaupna oseba</span></span>${ic('phone','class="chev"')}</button>
+        <button class="list-item" data-go="callHelp"><span class="avatar" style="background:var(--primary-container);color:var(--primary)">${ic('people','style="width:26px;height:26px"')}</span><span style="flex:1">Pokličite pomoč Ribolovca<span class="sub">prostovoljci · vsak dan 8–20</span></span>${ic('phone','class="chev"')}</button>
+      </div>
+    </div></div>${S.snack?`<div class="snackbar">${ic('check')}${S.snack}</div>`:''}`;
+  } else if(S.tab==='history'){
+    const items=[...S.history];
+    if(pending) items.unshift({pending:true});
+    body=`<header class="rb-top home"><h1>Preverjanja</h1></header>${shareBanner()}`+(items.length
+      ? `<div class="scroll"><div class="pad"><p class="lead">Tukaj so sporočila, ki jih je preveril Ribolovec.</p>
+        ${items.map(h=>`<button class="hist" data-go="result" data-ro="${h.pending?'':'1'}"><span class="circle" style="background:var(--red);color:#fff">${ic('stop')}</span><span style="flex:1"><span class="pill">9/10</span> <b>Zelo verjetno prevara</b><span class="sub" style="display:block;font-size:15px;color:var(--on-surface-v)">SMS · ${SCAM.from} · danes, 9:41</span><span style="display:block;font-size:16px;margin-top:2px">${h.pending?'Še niste odločili, kaj storiti.':'Izbrisano in prijavljeno SI-CERT-u.'}</span></span>${ic('chev','style="width:24px;height:24px;color:var(--on-surface-v)"')}</button>`).join('')}</div></div>`
+      : `<div class="empty">
+          <svg class="ill" viewBox="0 0 150 110" aria-hidden="true"><path d="M10 80 q 20 -12 40 0 t 40 0 t 40 0" stroke="#C5C6D0" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M40 52C52 30 82 30 98 52 82 74 52 74 40 52z" fill="#D8E2FF"/><path d="M44 52L28 38q5 14 0 28z" fill="#A9BDE8"/><circle cx="86" cy="48" r="4" fill="#2F5DA8"/></svg>
+          <h2>Še ni preverjenih sporočil</h2>
+          <p>Ko Ribolovec preveri sporočilo, ga najdete tukaj. Vidite oceno in kaj ste naredili.</p>
+          <button class="btn btn-tonal" data-go="shareIntro" style="width:auto;margin-top:8px">${ic('share')}Preveri sporočilo</button></div>`);
+  } else {
+    body=`<header class="rb-top home"><h1>Pomoč</h1></header>${shareBanner()}<div class="scroll"><div class="pad">
+      <div class="card" style="background:var(--primary-container);color:var(--on-primary-container)"><h2>Pomoč Ribolovca</h2><p>Prostovoljec z vami preveri sporočilo. Vsak dan od 8. do 20. ure.</p><p style="margin:4px 0 12px">Klic je brezplačen.</p><button class="btn btn-filled" data-go="callHelp">${ic('phone')}Pokličite</button></div>
+      <p class="section">Zaupne osebe</p>
+      <div class="list"><button class="list-item" data-go="callLuka"><span class="avatar" style="background:#C3EFC9">L</span><span style="flex:1">Luka<span class="sub">vnuk · mobilni</span></span>${ic('phone','class="chev"')}</button></div>
+      <p class="section">Če je bilo že kaj poslano</p>
+      <div class="list"><button class="list-item" data-go="urgent"><span class="circle" style="background:var(--red-c);color:var(--red)">${ic('warn')}</span><span style="flex:1">Plačali ste ali vpisali podatke?<span class="sub">Koraki, ki jih naredite takoj</span></span>${ic('chev','class="chev"')}</button></div>
+      <p class="section">Nastavitve</p>
+      <div class="list"><button class="list-item" data-go="${S.readOn?'readSettings':'consent'}"><span style="flex:1">Samodejno preverjanje SMS-ov<span class="sub">${S.readOn?'Vklopljeno':'Izklopljeno'}</span></span><span class="toggle ${S.readOn?'on':''}" aria-hidden="true"></span></button></div>
+    </div></div>`;
+  }
+  return rbShell(body,{badge:pending});
+};
+
+/* --- Dovoljenje za branje (GDPR + sistemsko okno) --- */
+V.consent=()=>`${topbar('Samodejno preverjanje')}<div class="scroll"><div class="pad">
+  <h2 class="h-screen">Naj Ribolovec sam preverja SMS-e?</h2>
+  <p class="lead">Tako vam ni treba ničesar fotografirati ali kopirati. Če je sporočilo sumljivo, vas opozorimo.</p>
+  <div class="card out"><h2>Kaj preberemo</h2><ul class="reasons">
+    <li><span class="n">1</span><span>Samo SMS-e s številk, ki jih <b>nimate v imeniku</b>.</span></li>
+    <li><span class="n">2</span><span>Sporočil od družine in prijateljev ne beremo.</span></li>
+    <li><span class="n">3</span><span>Sporočila ne gredo nikamor. Prostovoljec jih vidi le, če mu jih pokažete sami.</span></li></ul></div>
+  <p class="small">Soglasje lahko kadar koli prekličete v zavihku Pomoč. Več v izjavi o zasebnosti (GDPR).</p>
+  <div class="stack"><button class="btn btn-filled" data-act="askPerm">Dovolim</button><button class="btn btn-text" data-act="back">Ne zdaj</button></div>
+</div></div>`;
+V.readSettings=()=>`${topbar('Samodejno preverjanje')}<div class="scroll"><div class="pad">
+  <div class="card row"><span class="grow"><b>Vklopljeno</b><br><span class="small">Ribolovec preveri SMS-e z neznanih številk.</span></span><span class="toggle on" aria-hidden="true"></span></div>
+  <p>Če preverjanje izklopite, lahko sporočila še vedno preverite sami z gumbom <b>Preveri sporočilo</b>.</p>
+  <button class="btn btn-out" data-act="readOff">Izklopi samodejno preverjanje</button></div></div>`;
+
+/* --- Deljenje zaslona (pot B) --- */
+V.shareIntro=()=>`${topbar('Preveri sporočilo')}<div class="scroll"><div class="pad">
+  <h2 class="h-screen">Pokažite nam sporočilo</h2>
+  <p class="lead">Ničesar vam ni treba kopirati. Ribolovec sporočilo prebere z zaslona.</p>
+  <ol class="steps">
+    <li><span>Pritisnite <b>Začni deljenje</b>.</span></li>
+    <li><span>Odprite sporočilo, ki vas skrbi. Na povezavo v njem ne pritiskajte.</span></li>
+    <li><span>Pritisnite modri gumb <b>Preveri to sporočilo</b>.</span></li></ol>
+  <div class="info-box">${ic('lock')}<span>Zaslon vidimo samo, dokler ga delite. Ko sporočilo preberemo, se deljenje ustavi samo.</span></div>
+  ${cur().cancelled?`<div class="error-box">${ic('info')}<span><b>Deljenje ni začeto</b>Brez dovoljenja sporočila ne vidimo. Poskusite znova ali pokličite pomoč Ribolovca.</span></div>`:''}
+  <div class="stack"><button class="btn btn-filled btn-big" data-act="startShare">${ic('share')}Začni deljenje</button>
+  <button class="btn btn-out" data-go="callHelp">${ic('phone')}Raje pokličem pomoč</button></div>
+</div></div>`;
+V.shareStep=()=>`${topbar('Preveri sporočilo')}${shareBanner()}<div class="scroll"><div class="pad">
+  <h2 class="h-screen">Zdaj odprite sporočilo</h2>
+  <p class="lead">Ribolovec počaka. Ko je sporočilo na zaslonu, pritisnite modri gumb <b>Preveri to sporočilo</b>.</p>
+  <button class="btn btn-filled btn-big" data-act="openMessages">${ic('msg')}Odpri Sporočila</button>
+</div></div>`;
+V.checking=()=>`<div class="center"><div class="spinner" role="status" aria-label="Preverjam"></div><h2 class="h-screen">Preverjam sporočilo</h2><p class="lead">Traja nekaj sekund.</p></div>`;
+
+/* --- Rezultat --- */
+V.result=({ro})=>`${topbar('Rezultat preverjanja')}${shareBanner()}<div class="scroll"><div class="pad">
+  ${riskBlock()}
+  ${ro?`<div class="info-box">${ic('check')}<span>Sporočilo ste izbrisali in prijavili SI-CERT-u.</span></div>`:''}
+  <section class="card"><h2>Sporočilo</h2><p class="small">SMS · ${SCAM.from} · danes, 9:41</p><div class="quote">${SCAM.html}</div></section>
+  <section class="card"><h2>Zakaj tako mislimo</h2><ul class="reasons">
+    <li><span class="n">1</span><span><b>Številke nimate v imeniku.</b> Prihaja iz Avstrije (+43).</span></li>
+    <li><span class="n">2</span><span><b>Piše »mama«, ime pa manjka.</b> Pravi otrok bi se podpisal ali poklical.</span></li>
+    <li><span class="n">3</span><span><b>Prosi, da pišete na drugo številko na WhatsAppu.</b> Tako prevaranti začnejo prositi za denar.</span></li></ul></section>
+  <section class="card" style="background:var(--primary-container);color:var(--on-primary-container)"><h2>Kaj storiti zdaj</h2><ol class="steps">
+    <li><span>Ne odgovarjajte in ne pišite na WhatsApp.</span></li>
+    <li><span>Svojega otroka pokličite na <b>staro številko</b>, ki jo že imate.</span></li></ol></section>
+  <p class="ai-note">${ic('info')}<span>Oceno je naredil računalnik. Ni vedno prav, zato lahko vedno vprašate človeka.</span></p>
+  ${ro?'':`<p class="ask-q">Ste še vedno v dvomih?</p>
+  <div class="stack"><button class="btn btn-filled" data-go="ask">${ic('people')}Da, vprašam nekoga</button>
+  <button class="btn btn-out" data-go="replied">Ne, vem, da je prevara</button></div>`}
+</div></div>`;
+
+/* --- Zaupna oseba --- */
+V.ask=()=>`${topbar('Vprašajte nekoga')}<div class="scroll"><div class="pad">
+  <h2 class="h-screen">Raje vprašate osebo?</h2>
+  <p class="lead">Medtem na sporočilo ne odgovarjajte. Nič ne zamudite.</p>
+  <div class="card"><div class="contact"><span class="avatar" style="background:#C3EFC9">L</span><span><span class="nm" style="display:block">Luka</span><span class="small">vnuk · vaša zaupna oseba</span></span></div>
+    <div class="stack" style="margin-top:14px"><button class="btn btn-filled" data-go="callLuka">${ic('phone')}Pokliči Luka</button>
+    <button class="btn btn-out" data-go="lukaSms">${ic('msg')}Pošlji mu sporočilo</button></div></div>
+  <div class="card out"><div class="contact"><span class="avatar" style="background:var(--primary-container);color:var(--primary)">${ic('people','style="width:28px;height:28px"')}</span><span><span class="nm" style="display:block">Pomoč Ribolovca</span><span class="small">prostovoljci · vsak dan 8–20</span></span></div>
+    <button class="btn btn-tonal" data-go="callHelp" style="margin-top:14px">${ic('phone')}Pokliči pomoč</button></div>
+</div></div>`;
+
+V.callLuka=()=>{
+  const st=cur().state||'ringing';
+  return `<div class="call"><div class="rel">Klic</div><span class="avatar" style="background:#C3EFC9;color:#06210F">L</span><div class="who">Luka</div><div class="rel">vnuk · mobilni</div>
+  <div class="st">${st==='ringing'?'<span class="dots">Kličem</span>':'Luka se ne oglasi'}</div>
+  <button class="end" data-act="endLuka" aria-label="Končaj klic">${ic('phone')}</button><div class="endl">Končaj</div></div>`;
+};
+V.lukaNo=()=>`${topbar('Vprašajte nekoga')}<div class="scroll"><div class="pad">
+  <div class="error-box">${ic('phone')}<span><b>Luka se ne oglasi</b>Morda je v službi. To ni nič hudega.</span></div>
+  <p class="lead">Medtem na sporočilo ne odgovarjajte. Prostovoljec Ribolovca ga lahko pregleda z vami zdaj.</p>
+  <div class="stack"><button class="btn btn-filled btn-big" data-go="callHelp">${ic('phone')}Pokliči pomoč Ribolovca</button>
+  <button class="btn btn-out" data-go="lukaSms">${ic('msg')}Pošlji Luku sporočilo</button>
+  <button class="btn btn-text" data-act="retryLuka">Pokliči Luka še enkrat</button></div>
+</div></div>`;
+const lukaText=()=>'Luka, dobila sem čudno sporočilo z neznane številke. Ribolovec pravi 9/10, da je prevara. Me lahko pokličeš, ko utegneš?';
+V.lukaSms=()=>{
+  const sent=cur().sent;
+  return `${topbar('Sporočilo Luku')}<div class="scroll"><div class="pad">
+  ${sent?`<div class="info-box">${ic('check')}<span><b>Poslano.</b> Luka bo odgovoril, ko bo utegnil.</span></div><p class="lead">Ne želite čakati? Prostovoljec je dosegljiv zdaj.</p>
+    <div class="stack"><button class="btn btn-filled btn-big" data-go="callHelp">${ic('phone')}Pokliči pomoč Ribolovca</button><button class="btn btn-text" data-act="back">Nazaj</button></div>`
+  :`<p class="lead">To sporočilo pošljemo Luku. Lahko ga spremenite.</p>
+    <div class="bubble me" style="max-width:100%">${lukaText()}</div>
+    <label style="display:flex;gap:12px;align-items:center;font-size:17px"><span class="toggle on" aria-hidden="true"></span>Priloži sumljivo sporočilo</label>
+    <button class="btn btn-filled" data-act="sendLuka">${ic('send')}Pošlji</button>`}
+  </div></div>`;
+};
+
+/* --- Klic na pomoč Ribolovca --- */
+const HELP_LINES=[
+  ['Nina','Dober dan, tukaj Nina, prostovoljka Ribolovca. Vidim sporočilo, ki ste ga dobili, in oceno 9 od 10.'],
+  ['Nina','To je znana prevara. Nekdo se dela, da je vaš otrok z novo številko. Ko mu pišete na WhatsApp, kmalu prosi za denar.'],
+];
+V.callHelp=()=>{
+  const c=cur(); const st=c.state||'ringing'; const n=c.n||0;
+  let inner='';
+  if(st==='ringing') inner=`<div class="st"><span class="dots">Kličem</span></div>`;
+  else {
+    inner=`<div class="st">Povezano · ${String(Math.floor((c.sec||0)/60)).padStart(2,'0')}:${String((c.sec||0)%60).padStart(2,'0')}</div>
+      <div class="caption" aria-live="polite">${HELP_LINES.slice(0,n).map(([w,t])=>`<div class="cap"><b>${w}</b>${t}</div>`).join('')}
+      ${c.answer?`<div class="cap me"><b>Vi</b>${c.answer==='no'?'Ne, nisem odgovorila in nič poslala.':'Ja, sem že pisala na WhatsApp.'}</div><div class="cap"><b>Nina</b>${c.answer==='no'?'Odlično, dobro ste naredili. Sporočilo zdaj izbrišite in ga prijavite. Z enim dotikom gre.':'Nič hudega, skupaj uredimo. Pokažem vam, kaj storiti takoj.'}</div>`:''}</div>
+      ${n>=HELP_LINES.length && !c.answer?`<div class="call-q"><p><b>Nina vpraša:</b> Ste na sporočilo že odgovorili, pisali na WhatsApp ali komu poslali denar ali kodo?</p>
+        <button class="btn btn-filled" data-act="helpAns" data-a="no">Ne</button><button class="btn btn-out" data-act="helpAns" data-a="yes">Da</button></div>`:''}
+      ${c.answer?`<div class="call-q"><button class="btn btn-filled" data-act="helpDone">${c.answer==='no'?ic('trash')+'Izbriši in prijavi':'Pokaži nujne korake'}</button></div>`:''}`;
+  }
+  return `<div class="call" style="padding-top:20px"><span class="avatar" style="background:var(--primary-container);color:var(--primary);${st!=='ringing'?'width:72px;height:72px;margin-top:4px':''}">${st==='ringing'?ic('people','style="width:56px;height:56px"'):'N'}</span>
+  <div class="who" style="${st!=='ringing'?'font-size:24px;margin-top:8px':''}">${st==='ringing'?'Pomoč Ribolovca':'Nina'}</div><div class="rel">${st==='ringing'?'brezplačna številka':'prostovoljka Ribolovca'}</div>
+  ${inner}
+  <button class="end" data-act="endHelp" aria-label="Končaj klic" style="${st!=='ringing'?'width:64px;height:64px;margin-top:16px':''}">${ic('phone')}</button></div>`;
+};
+V.callOther=({who})=>`<div class="call"><div class="rel">Klic</div><span class="avatar" style="background:#FFD8E4;color:#31111D">${who==='banka'?ic('bank','style="width:52px;height:52px"'):who==='113'?'113':'A'}</span>
+  <div class="who">${who==='banka'?'Vaša banka':who==='113'?'Policija':'Ana'}</div><div class="rel">${who==='banka'?'številka s hrbtne strani kartice':who==='113'?'113':'hči'}</div>
+  <div class="st"><span class="dots">Kličem</span></div><p class="small" style="color:#fff;opacity:.8;margin-top:20px">Prototip: klic se ne izvede.</p>
+  <button class="end" data-act="back2" aria-label="Končaj klic">${ic('phone')}</button><div class="endl">Končaj</div></div>`;
+
+/* --- Odločitev: ste že kaj poslali? --- */
+V.replied=()=>`${topbar('Kaj ste že naredili?')}<div class="scroll"><div class="pad">
+  <h2 class="h-screen">Ste na sporočilo že odgovorili?</h2>
+  <p class="lead">Na primer pisali na WhatsApp, komu poslali denar, kodo ali podatke kartice.</p>
+  <div class="stack"><button class="btn btn-filled btn-big" data-go="report">Ne, nisem</button>
+  <button class="btn btn-out btn-big" data-go="urgent">Da, sem</button></div>
+</div></div>`;
+V.urgent=()=>`${topbar('Ukrepajte takoj')}<div class="scroll"><div class="pad">
+  <div class="error-box">${ic('warn')}<span><b>Ne skrbite, hitro ukrepanje pomaga.</b>Prevara se zgodi vsakomur. Naredite te korake po vrsti.</span></div>
+  <ol class="steps">
+    <li><span><b>Pokličite banko</b> na številko s hrbtne strani kartice. Prosite, naj kartico blokirajo.</span></li>
+    <li><span><b>Pokličite policijo</b> na 113 in povejte, kaj se je zgodilo.</span></li>
+    <li><span><b>Prijavite sporočilo</b> SI-CERT-u, da ne ujame še koga.</span></li></ol>
+  <div class="stack"><button class="btn btn-red" data-go="callOther" data-who="banka">${ic('bank')}Pokliči banko</button>
+  <button class="btn btn-out" data-go="callOther" data-who="113">${ic('phone')}Pokliči 113</button>
+  <button class="btn btn-out" data-go="report">${ic('flag')}Prijavi sporočilo</button></div>
+</div></div>`;
+
+/* --- Prijava (z napako) --- */
+V.report=()=>{
+  const st=cur().state||'idle';
+  if(st==='sending') return `${topbar('Izbriši in prijavi')}<div class="center"><div class="spinner" role="status" aria-label="Pošiljam"></div><h2 class="h-screen">Pošiljam prijavo</h2></div>`;
+  return `${topbar('Izbriši in prijavi')}<div class="scroll"><div class="pad">
+  ${st==='error'?`<div class="error-box" role="alert">${ic('nowifi')}<span><b>Prijava ni bila poslana</b>Telefon trenutno nima interneta. Preverite, ali sta vklopljena Wi-Fi ali mobilni podatki, in poskusite znova. Sporočilo ostane, dokler prijava ne uspe.</span></div>`:''}
+  <h2 class="h-screen">${st==='error'?'Poskusite znova':'Zaščitite še druge'}</h2>
+  <p class="lead">Sporočilo izbrišemo iz vašega telefona in ga prijavimo SI-CERT-u (Varni na internetu). Tako opozorijo še druge.</p>
+  <div class="card out"><h2>Kaj pošljemo</h2><p>Samo besedilo sporočila in številko pošiljatelja. Vašega imena in številke ne pošljemo.</p></div>
+  <button class="btn btn-filled btn-big" data-act="sendReport">${st==='error'?'Poskusi znova':ic('trash')+'Izbriši in prijavi'}</button>
+  <button class="btn btn-text" data-act="back">Ne zdaj</button></div></div>`;
+};
+V.done=()=>`<div class="center"><span class="big-ic" style="background:var(--green-c);color:var(--green)">${ic('tick')}</span>
+  <h2 class="h-screen">Dobro ste naredili</h2>
+  <p class="lead" style="font-size:19px">Sporočilo je izbrisano in prijavljeno SI-CERT-u. Prevarant od vas ni dobil ničesar.</p>
+  ${S.lukaTexted?`<p class="small">Luka bo vaše sporočilo videl, ko bo utegnil.</p>`:''}
+  <button class="btn btn-filled" data-act="finish" style="margin-top:12px">Na začetek</button></div>`;
+
+/* =================== Dialogi =================== */
+function dialogHTML(){
+  if(S.dialog==='perm') return `<div class="scrim"><div class="dialog" role="dialog" aria-modal="true">${ic('msg','class="dic"')}
+    <h2>Dovolite aplikaciji <b>Ribolovec</b> ogled sporočil SMS?</h2>
+    <div class="acts"><button class="btn btn-filled" data-act="permYes">Dovoli</button><button class="btn btn-text" data-act="permNo">Ne dovoli</button></div></div></div>`;
+  if(S.dialog==='cast') return `<div class="scrim"><div class="dialog" role="dialog" aria-modal="true">${ic('share','class="dic"')}
+    <h2>Želite deliti zaslon z aplikacijo Ribolovec?</h2>
+    <p>Ribolovec bo videl vse, kar je na zaslonu, dokler deljenja ne ustavite. Ne odpirajte spletne banke in ne vpisujte gesel.</p>
+    <div class="acts"><button class="btn btn-filled" data-act="castYes">Začni</button><button class="btn btn-text" data-act="castNo">Prekliči</button></div></div></div>`;
+  return '';
+}
+
+/* =================== Izris =================== */
+const view=document.getElementById('view'), screenEl=document.getElementById('screen');
+function render(scrollTop){
+  const c=cur();
+  const fn=V[c.s];
+  const darkScreens=['lock','launcher','recents','callLuka','callHelp','callOther'];
+  screenEl.classList.toggle('dark',darkScreens.includes(c.s));
+  screenEl.classList.toggle('sharing',S.sharing);
+  const bg = c.s==='lock'||c.s==='launcher' ? '#3B5F8F' : c.s==='recents' ? '#2A2D35' : c.s.startsWith('call') ? '#1F2A3A' : c.s==='rb'?'var(--surface-c)':'var(--surface)';
+  document.getElementById('statusbar').style.background = c.s==='lock'||c.s==='launcher' ? 'transparent' : bg;
+  screenEl.style.background = c.s==='lock'||c.s==='launcher' ? 'linear-gradient(170deg,#3B5F8F 0%,#24395D 55%,#172744 100%)' : (c.s==='recents'?'#2A2D35':c.s.startsWith('call')?'#1F2A3A':'var(--surface)');
+  document.getElementById('navbar').style.background = c.s==='rb' ? 'var(--surface-c)' : 'transparent';
+  document.getElementById('sysicons').innerHTML = ic('signal') + ic(S.offline?'nowifi':'wifi') + ic('batt');
+  const prevScroll = view.querySelector('.scroll')?.scrollTop||0;
+  view.innerHTML = fn(c) + dialogHTML();
+  if(!scrollTop){const sc=view.querySelector('.scroll'); if(sc) sc.scrollTop=prevScroll;}
+  // Diagram poteka
+  (SCREEN_FLOW[c.s]||[]).forEach(k=>S.seen.add(k));
+  if(c.s==='lock' && S.readOn) S.seen.add('notif');
+  if(c.s==='replied') S.seen.add('scam');
+  updateFlow(c.s);
+  // fokus na naslov za bralnike zaslona
+  if(scrollTop){const h=view.querySelector('h1,h2,.h-screen'); if(h){h.setAttribute('tabindex','-1');}}
+}
+function updateFlow(s){
+  const now=new Set(SCREEN_FLOW[s]||[]);
+  document.getElementById('flow').innerHTML=FLOW.map(([k,t,type])=>`<li class="${type==='d'?'d':''} ${S.seen.has(k)?'seen':''} ${now.has(k)?'now':''} ${type==='no'?'no':''}">${t}</li>`).join('');
+}
+
+/* =================== Dogodki =================== */
+const ACT={
+  back, back2:()=>{S.stack.pop();render(true)}, noop:()=>{},
+  home:()=>reset('launcher'),
+  unlock:()=>reset('launcher'),
+  openThread:()=>{S.opened.add('msg'); if(cur().s==='lock') reset('messages'); go('msgThread')},
+  openMessages:()=>{S.opened.add('msg'); if(cur().s==='shareStep'){go('messages');return} reset('messages')},
+  openRb:()=>{S.opened.add('rb'); S.tab='home'; reset('rb')},
+  openPhone:()=>{S.opened.add('phone'); reset('phoneApp')},
+  askPerm:()=>{S.dialog='perm';render()},
+  permYes:()=>{S.dialog=null;S.readOn=true;S.seen.add('notif');S.tab='home';reset('rb');snack('Samodejno preverjanje je vklopljeno')},
+  permNo:()=>{S.dialog=null;back()},
+  readOff:()=>{S.readOn=false;back();snack('Samodejno preverjanje je izklopljeno')},
+  startShare:()=>{S.dialog='cast';render()},
+  castYes:()=>{S.dialog=null;S.sharing=true;replace('shareStep')},
+  castNo:()=>{S.dialog=null;cur().cancelled=true;render()},
+  stopShare:()=>{S.sharing=false;render()},
+  checkShared:()=>{go('checking');later(()=>{S.sharing=false;S.stack=[{s:'rb'},{s:'result'}];S.tab='home';S.opened.add('rb');render(true)},2200)},
+  endLuka:()=>{clearTimers();replace('lukaNo');S.noBranch.add('avail')},
+  retryLuka:()=>go('callLuka'),
+  sendLuka:()=>{S.lukaTexted=true;cur().sent=true;render()},
+  endHelp:()=>{clearTimers();S.stack.pop();render(true)},
+  helpAns:(el)=>{cur().answer=el.dataset.a;render();scrollCaption()},
+  helpDone:()=>{const a=cur().answer;clearTimers();replace(a==='no'?'report':'urgent')},
+  sendReport:()=>{
+    S.reportTries++; cur().state='sending'; render();
+    later(()=>{
+      if(S.reportTries===1){S.offline=true;cur().state='error';S.seen.add('error');render(true);later(()=>{S.offline=false;render()},2500)}
+      else{S.resolved=true;S.smsDeleted=true;S.history=[{at:'9:41'}];replace('done')}
+    },1600);
+  },
+  finish:()=>{S.tab='home';reset('rb');snack('Prijava poslana. Hvala, da ste zaščitili še druge.')}
+};
+function scrollCaption(){const cap=view.querySelector('.caption');if(cap)cap.scrollTop=cap.scrollHeight}
+
+/* Časovniki za klice */
+const _render=render;
+render=function(scrollTop){
+  _render(scrollTop);
+  const c=cur();
+  if(c.s==='callLuka' && !c.timerSet){c.timerSet=true;S.lukaTries++;later(()=>{c.state='noanswer';_render();later(()=>{if(cur()===c){replace('lukaNo');S.noBranch.add('avail')}},1600)},4200)}
+  if(c.s==='callHelp' && !c.timerSet){
+    c.timerSet=true;
+    later(()=>{c.state='talk';c.sec=0;c.n=1;_render();
+      const tick=()=>{if(cur()!==c)return;c.sec++;const st=view.querySelector('.call .st');if(st)st.textContent='Povezano · '+String(Math.floor(c.sec/60)).padStart(2,'0')+':'+String(c.sec%60).padStart(2,'0');later(tick,1000)};later(tick,1000);
+      later(()=>{if(cur()===c){c.n=2;_render();scrollCaption()}},3200);
+    },2200);
+  }
+};
+
+view.addEventListener('click',e=>{
+  const el=e.target.closest('[data-go],[data-act],[data-tab]');
+  if(!el) return;
+  if(el.dataset.tab){S.tab=el.dataset.tab;render(true);return}
+  if(el.dataset.act){ (ACT[el.dataset.act]||(()=>{}))(el); return}
+  if(el.dataset.go){
+    const p={}; if(el.dataset.who)p.who=el.dataset.who; if(el.dataset.ro)p.ro=true;
+    if(el.dataset.go==='result' && !['rb','msgThread','messages'].includes(cur().s) && cur().s==='lock'){S.opened.add('rb');S.tab='home';S.stack=[{s:'rb'}];go('result');return}
+    if(cur().s==='msgThread' && el.dataset.go==='result'){S.opened.add('rb');S.tab='home';S.stack=[{s:'rb'}];go('result');return}
+    go(el.dataset.go,p);
+  }
+});
+document.getElementById('navbar').addEventListener('click',e=>{
+  const b=e.target.closest('[data-sys]'); if(!b) return;
+  if(b.dataset.sys==='back') back();
+  if(b.dataset.sys==='home') reset('launcher');
+  if(b.dataset.sys==='recents') reset('recents');
+});
+
+/* =================== Plošča in zagon =================== */
+function start(path){
+  clearTimers(); S=freshState(path);
+  document.getElementById('taskText').textContent=TASK[path];
+  document.getElementById('taskText2').textContent=TASK[path];
+  render(true);
+}
+document.querySelectorAll('input[name=path]').forEach(r=>r.addEventListener('change',()=>start(r.value)));
+document.getElementById('restart').onclick=()=>start(document.querySelector('input[name=path]:checked').value);
+const sheet=document.getElementById('taskSheet');
+document.getElementById('taskFab').onclick=()=>sheet.classList.add('open');
+document.getElementById('taskGo').onclick=()=>sheet.classList.remove('open');
+document.getElementById('taskRestart').onclick=()=>{sheet.classList.remove('open');start(S.path)};
+const params=new URLSearchParams(location.search);
+start(params.get('pot')==='B'?'B':'A');
+if(params.get('pot')==='B') document.querySelector('input[value=B]').checked=true;
+if(window.matchMedia('(max-width:900px)').matches) sheet.classList.add('open');
+
+/* Prilagodi velikost telefona višini okna */
+function fit(){
+  const d=document.getElementById('device');
+  if(window.matchMedia('(max-width:900px)').matches){d.style.transform='';return}
+  const s=Math.min(1,(window.innerHeight-32)/892);
+  d.style.transform=`scale(${s})`; d.style.margin=`${(892*s-892)/2}px ${(412*s-412)/2}px`;
+}
+addEventListener('resize',fit); fit();
+})();
+</script>
+</body>
+</html>
