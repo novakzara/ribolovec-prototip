@@ -4,9 +4,9 @@ Ribolovec ("the fisherman") is an app that helps older adults recognise phishing
 
 
 
-**Prototype link:** https://novakzara.github.io/ribolovec-prototip/
-- Main path: `index.html`
-- Second path (Marija has not allowed SMS reading): `index.html?pot=B`
+**Prototype before implemented changes:** https://novakzara.github.io/ribolovec-prototip/
+
+**Prototype with implemented changes:** https://novakzara.github.io/ribolovec-prototip/index_update.html
 
 ## Persona
 
