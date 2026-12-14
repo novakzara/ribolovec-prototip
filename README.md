@@ -7,6 +7,8 @@ The app is in Slovene, because our users are Slovene older adults. This README a
 
 ## How to open it
 
+**Prototype link:** https://novakzara.github.io/ribolovec-prototip/
+
 Open `index.html` in any browser, or use the GitHub Pages link of this repository. No login is needed.
 On a computer the app is shown in an Android phone frame, with the persona, the task and the flowchart path beside it. On a phone it fills the screen.
 
