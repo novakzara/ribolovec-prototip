@@ -78,6 +78,12 @@ svg{display:block;flex:none}
 .notif .b{display:block;font-size:calc(16px*var(--t));line-height:1.35;margin-top:2px}
 .notif .act{display:inline-block;margin-top:8px;font-weight:500;color:var(--primary);font-size:calc(16px*var(--t))}
 .notif.alert{border-left:6px solid var(--red)}
+.nbtns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.nbtn{border:0;border-radius:20px;min-height:44px;padding:0 16px;font-weight:500;font-size:calc(16px*var(--t));background:var(--primary-container);color:var(--on-primary-container)}
+.nbtn.plain{background:var(--surface-ch);color:var(--on-surface)}
+.notif{touch-action:pan-y;transition:transform .15s}
+.noanim .notif{animation:none}
+.swipe-hint{font-size:15px;text-align:center;opacity:.85;margin-top:4px}
 .headsup{position:absolute;left:8px;right:8px;top:6px;z-index:38}
 .headsup .notif{box-shadow:0 8px 24px rgba(0,0,0,.3)}
 @keyframes drop{from{opacity:0;transform:translateY(-24px)}to{opacity:1;transform:none}}
@@ -115,6 +121,19 @@ svg{display:block;flex:none}
 .bubble.me{align-self:flex-end;background:var(--primary-container);border-radius:22px 22px 6px 22px}
 .bubble a{color:var(--primary);text-decoration:underline}
 .btime{font-size:15px;color:var(--on-surface-v);padding-left:6px}
+.rb-chip.ok{background:var(--green-c);color:#072812}
+.actionbar{flex:none;padding:12px 16px 14px;background:var(--surface);border-top:1px solid var(--outline-v);box-shadow:0 -4px 12px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:8px}
+.actionbar .ask-q{margin:0;font-size:calc(19px*var(--t))}
+.actionbar .btn{min-height:52px}
+.switch{display:flex;gap:14px;align-items:center;width:100%;border:0;background:var(--surface-c);border-radius:16px;padding:14px 16px;text-align:left;font-size:calc(18px*var(--t));min-height:72px}
+.stepcard{background:var(--surface-c);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.stepcard h3{margin:0;font-size:calc(20px*var(--t));display:flex;gap:10px;align-items:center}
+.stepcard h3 .n{background:var(--primary)}
+.band{display:flex;gap:12px;align-items:flex-start;border-radius:16px;padding:14px 16px}
+.band b{display:block;font-size:calc(19px*var(--t))}
+.undo{position:absolute;left:12px;right:12px;bottom:16px;background:#2F3036;color:#F1F0F7;border-radius:8px;padding:8px 8px 8px 16px;font-size:16px;display:flex;align-items:center;gap:10px;z-index:35;animation:drop .3s both}
+.undo span{flex:1}
+.undo button{border:0;background:none;color:#B8CCF2;font-weight:700;font-size:16px;min-height:44px;padding:0 12px;border-radius:8px}
 .rb-chip{display:flex;gap:10px;align-items:center;width:100%;border:0;text-align:left;background:var(--red-c);color:var(--on-red-c);border-radius:16px;padding:12px 14px;margin-top:4px;font-size:calc(17px*var(--t))}
 .rb-chip svg{width:26px;height:26px}
 .rb-chip b{display:block}
@@ -150,6 +169,8 @@ svg{display:block;flex:none}
 .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;border-radius:28px;border:0;font-size:calc(18px*var(--t));font-weight:500;padding:12px 24px;text-align:center;line-height:1.25}
 .btn svg{width:24px;height:24px}
 .btn-filled{background:var(--primary);color:#fff}
+.quiz-btn{box-shadow:0 2px 6px rgba(0,0,0,.25);touch-action:manipulation}
+.quiz-btn:active{filter:brightness(.85);transform:scale(.98)}
 .btn-filled:active{background:#123A6E}
 .btn-tonal{background:var(--primary-container);color:var(--on-primary-container)}
 .btn-out{background:transparent;border:1.5px solid var(--outline);color:var(--primary)}
@@ -540,7 +561,7 @@ const SCREEN_FLOW={lock:['start','perm'],msgThread:['start'],shareIntro:['share'
 Object.assign(MSGS.scam,{from:SCAM.from,score:SCAM.score,html:SCAM.html,time:'danes ob 9.41'});
 let S, textSize=0, zoom=0, caught=new Set();
 const fresh=path=>({path,readOn:path==='A',stack:[{s:'lock'}],tab:'home',sharing:false,headsUp:false,resolved:false,smsDeleted:false,
-  history:[],lukaSent:[],safe:new Set(),reading:null,reportTries:0,lukaTexted:false,offline:false,a1:null,a2:null,seen:new Set(),opened:new Set(),dialog:null,snack:null});
+  history:[],dismissed:new Set(),attach:true,lukaSent:[],safe:new Set(),reading:null,reportTries:0,lukaTexted:false,offline:false,a1:null,a2:null,seen:new Set(),opened:new Set(),dialog:null,snack:null});
 let timers=[];const later=(f,ms)=>timers.push(setTimeout(f,ms));const clearTimers=()=>{timers.forEach(clearTimeout);timers=[]};
 const cur=()=>S.stack[S.stack.length-1];
 function go(s,p={}){clearTimers();S.dialog=null;S.stack.push({s,...p});render(true)}
@@ -550,31 +571,40 @@ function back(){
   if(S.dialog){S.dialog=null;render();return}
   S.reading=null;
   const c=cur().s;
-  if(['callLuka','callHelp','checking'].includes(c)) return;
+  if(c==='checking'||cur().state==='ended') return;
+  if(c==='callHelp'&&cur().state==='talk'){clearTimers();S.inCall=true;S.callEntry=cur();cur().t=0;S.stack.pop();render(true);return}
+  if(c==='callHelp'){clearTimers();S.inCall=false;S.stack.pop();render(true);return}
+  if(c==='callLuka'){clearTimers();S.stack.pop();render(true);snack('Klic z Luko je končan.');return}
   clearTimers();S.headsUp=false;
   if(S.stack.length>1){S.stack.pop();render(true);return}
   if(c!=='lock'&&c!=='launcher') reset('launcher');
 }
+let undoT;
+function endCall(then){const c=cur();clearTimers();S.inCall=false;S.callEntry=null;c.sec=c.start?Math.round((Date.now()-c.start)/1000):0;c.state='ended';paint();later(then,1800)}
+function dismiss(k){if(k==='hu')S.headsUp=false;else S.dismissed.add(k);paint()}
 let snackT;function snack(t){S.snack=t;render();clearTimeout(snackT);snackT=setTimeout(()=>{S.snack=null;paint()},6000)}
 function openResult(el){const m=(el&&el.dataset&&el.dataset.m)||'scam';if(m==='scam')S.checked=true;else S.safe.add(m);S.headsUp=false;S.sharing=false;S.reading=null;S.opened.add('rb');S.tab='home';clearTimers();S.stack=[{s:'rb'},{s:'result',m}];render(true)}
 
 /* =================== Komponente =================== */
 const topbar=(t)=>`<header class="rb-top"><button class="icon-btn" data-act="back" aria-label="Nazaj">${ic('back')}</button><h1>${t}</h1></header>`;
 const callBanner=()=>S.inCall&&cur().s!=='callHelp'?`<button class="call-banner" data-act="backToCall">${ic('phone','style="width:22px;height:22px"')}<span><b>Klic z Nino poteka.</b> Pritisnite, da se vrnete v klic.</span></button>`:'';
-const shareBanner=()=>callBanner()+(S.sharing?`<div class="share-banner">${ic('share','style="width:22px;height:22px"')}<span>Zaslon delite z Ribolovcem</span><button data-act="stopShare">Ustavite</button></div>`:'');
+const shareBanner=()=>(S.sharing?`<div class="share-banner">${ic('share','style="width:22px;height:22px"')}<span>Zaslon delite z Ribolovcem</span><button data-act="stopShare">Ustavite</button></div>`:'');
 const riskBlock=(M)=>`<section class="risk ${M.level}" aria-label="Ocena ${M.score} od 10: ${M.word.toLowerCase()}">
   <div class="top"><span class="circle" style="background:rgba(255,255,255,.25);width:64px;height:64px">${ic(M.level==='high'?'stop':'check','style="width:36px;height:36px"')}</span>
   <div><div class="num">${M.score}<small>/10</small></div><div class="word">${M.word}</div></div></div>
   <div class="scale" aria-hidden="true">${Array.from({length:10},(_,i)=>`<span class="${i<M.score?'on':''}"></span>`).join('')}</div>
   <div class="scale-l" aria-hidden="true"><span>1 varno</span><span>10 prevara</span></div></section>`;
-const rbNotif=(sub,m='scam')=>{const M=MSGS[m];return `<button class="notif ${M.level==='high'?'alert':''}" data-act="openResult" data-m="${m}"><span class="ic" style="background:var(--primary)">${logo('#fff','#D8E2FF','style="width:26px;height:18px"')}</span>
-  <span><span class="meta">Ribolovec · zdaj</span><span class="t">${M.score}/10 – ${M.word.toLowerCase()}</span><span class="b">${sub}</span><span class="act">Poglejte, zakaj</span></span></button>`};
+const rbNotif=(sub,m='scam',key='hu',delay='')=>{const M=MSGS[m];return `<div class="notif ${M.level==='high'?'alert':''}" data-swipe="${key}" data-act="openResult" data-m="${m}" role="group" aria-label="Obvestilo Ribolovca" ${delay}><span class="ic" style="background:var(--primary)">${logo('#fff','#D8E2FF','style="width:26px;height:18px"')}</span>
+  <span class="grow"><span class="meta">Ribolovec · zdaj</span><span class="t">${M.score}/10 – ${M.word.toLowerCase()}</span><span class="b">${sub}</span>
+  <span class="nbtns"><button class="nbtn" data-act="openResult" data-m="${m}">Poglejte, zakaj</button><button class="nbtn plain" data-act="dismiss" data-k="${key}">Zapri</button></span></span></div>`};
 
 const V={};
 V.lock=()=>`<div class="lock"><div class="time">9:42</div><div class="date">ponedeljek, 14. december</div>
-  <div class="notifs">${S.resolved?'':(S.readOn?rbNotif(`SMS s številke ${SCAM.from}. Ne odgovarjajte, dokler ga ne preverite.`).replace('class="notif alert"','class="notif alert" style="animation-delay:.9s"'):'')+
-  `<button class="notif" data-act="openThread" style="animation-delay:.4s"><span class="ic" style="background:#1A73E8;color:#fff">${ic('msg','style="width:20px;height:20px"')}</span>
-  <span><span class="meta">Sporočila · zdaj</span><span class="t">${SCAM.from}</span><span class="b">${SCAM.text.slice(0,60)}…</span></span></button>`}</div>
+  <div class="notifs ${S.lockSeen?'noanim':''}">${S.resolved?'':(S.readOn&&!S.dismissed.has('rb')?rbNotif(`SMS s številke ${SCAM.from}. Ne odgovarjajte, dokler ga ne preverite.`,'scam','rb','style="animation-delay:.9s"'):'')+
+  (S.dismissed.has('sms')?'':`<div class="notif" data-swipe="sms" data-act="openThread" role="group" aria-label="Obvestilo Sporočil" style="animation-delay:.4s"><span class="ic" style="background:#1A73E8;color:#fff">${ic('msg','style="width:20px;height:20px"')}</span>
+  <span class="grow"><span class="meta">Sporočila · zdaj</span><span class="t">${SCAM.from}</span><span class="b">${SCAM.text.slice(0,60)}…</span>
+  <span class="nbtns"><button class="nbtn" data-act="openThread">Odprite</button><button class="nbtn plain" data-act="dismiss" data-k="sms">Zapri</button></span></span></div>`)}
+  ${!S.resolved&&(S.dismissed.size<(S.readOn?2:1))?'<p class="swipe-hint">Obvestilo zaprete z gumbom Zapri ali s potegom vstran.</p>':''}</div>
   <button class="unlock" data-act="unlock">${ic('swipe')} Odklenite</button></div>`;
 V.launcher=()=>`<div class="launcher"><div class="clock">9:42</div><div>ponedeljek, 14. december</div><div class="apps">
   <button class="app-ic" data-act="openMessages"><span class="sq" style="background:#1A73E8">${ic('msg')}</span>Sporočila</button>
@@ -595,7 +625,7 @@ V.messages=()=>`<div class="topbar" style="padding-left:16px"><h1>Sporočila</h1
   <button class="thread-row" data-go="msgOther" data-who="luka"><span class="avatar" style="background:#C3EFC9">L</span><span style="min-width:0"><span class="nm">Luka</span><span class="pv">${S.lukaTexted?'Vi: '+lukaLast():'Se vidimo v nedeljo na kosilu!'}</span></span><span class="tm">${S.lukaTexted?'9:45':'sob.'}</span></button>
   <button class="thread-row" data-go="msgOther" data-who="lekarna"><span class="avatar" style="background:#FFDF9E">L</span><span style="min-width:0"><span class="nm">Lekarna</span><span class="pv">Vaše zdravilo je pripravljeno za prevzem.</span></span><span class="tm">pet.</span></button></div>`;
 V.msgOther=({who})=>{const d=who==='luka'?{n:'Luka',b:[['Se vidimo v nedeljo na kosilu!',0]].concat(S.lukaSent.map(t=>[t,1]))}:{n:'Lekarna',b:[['Vaše zdravilo je pripravljeno za prevzem do petka. Lep pozdrav, vaša lekarna.',0]]};
-  return `<div class="topbar"><button class="icon-btn" data-act="back" aria-label="Nazaj">${ic('back')}</button><h1>${d.n}</h1></div>${shareBanner()}<div class="scroll"><div class="bubbles">${d.b.map(([t,me])=>`<div class="bubble ${me?'me':''}">${t}</div>`).join('')}</div></div><div class="compose"><div class="fld">Besedilno sporočilo</div></div>${S.sharing&&!S.reading&&!S.headsUp?`<button class="btn btn-filled btn-big check-fab" data-act="checkShared" data-m="${who}">${logo('#fff','#D8E2FF','style="width:30px;height:20px"')}Preverite to sporočilo</button>`:''}${S.reading?`<div class="reading" role="status"><span class="spinner"></span>Ribolovec bere sporočilo …</div>`:''}`};
+  return `<div class="topbar"><button class="icon-btn" data-act="back" aria-label="Nazaj">${ic('back')}</button><h1>${d.n}</h1></div>${shareBanner()}<div class="scroll"><div class="bubbles">${d.b.map(([t,me])=>`<div class="bubble ${me?'me':''}">${t}</div>`).join('')}${S.safe.has(who)?`<button class="rb-chip ok" data-act="openResult" data-m="${who}">${logo('#14592A','#072812','style="width:36px;height:24px"')}<span><b>Ribolovec: ${MSGS[who].score}/10 – verjetno varno</b>Poglejte, zakaj</span>${ic('chev')}</button>`:''}</div></div><div class="compose"><div class="fld">Besedilno sporočilo</div></div>${S.sharing&&!S.reading&&!S.headsUp?`<button class="btn btn-filled btn-big check-fab" data-act="checkShared" data-m="${who}">${logo('#fff','#D8E2FF','style="width:30px;height:20px"')}Preverite to sporočilo</button>`:''}${S.reading?`<div class="reading" role="status"><span class="spinner"></span>Ribolovec bere sporočilo …</div>`:''}`};
 V.msgThread=()=>`<div class="topbar"><button class="icon-btn" data-act="back" aria-label="Nazaj">${ic('back')}</button><span class="avatar" style="background:#E8DEF8;width:40px;height:40px">${ic('person','style="width:22px;height:22px"')}</span><h1 style="font-size:20px">${SCAM.from}</h1></div>
   ${shareBanner()}<div class="scroll"><div class="bubbles"><div class="daylabel">Danes · 9:41</div>
   <div class="bubble">${SCAM.text.replace('+38641844546','<a>+38641844546</a>')}</div><span class="btime">SMS · 9:41</span>
@@ -603,13 +633,13 @@ V.msgThread=()=>`<div class="topbar"><button class="icon-btn" data-act="back" ar
   <div class="compose"><div class="fld">Besedilno sporočilo</div></div>
   ${S.sharing&&!S.reading&&!S.headsUp?`<button class="btn btn-filled btn-big check-fab" data-act="checkShared" data-m="scam">${logo('#fff','#D8E2FF','style="width:30px;height:20px"')}Preverite to sporočilo</button>`:''}${S.reading?`<div class="reading" role="status"><span class="spinner"></span>Ribolovec bere sporočilo …</div>`:''}`;
 V.phoneApp=()=>`<div class="topbar" style="padding-left:16px"><h1>Telefon</h1></div><div class="scroll"><div class="pad"><p class="section">Priljubljeni</p>
-  <div class="list"><button class="list-item" data-go="callLuka"><span class="avatar" style="background:#C3EFC9">L</span><span class="grow">Luka<span class="sub">vnuk · mobilni</span></span>${ic('phone','class="chev"')}</button>
-  <button class="list-item" data-go="callOther" data-who="ana"><span class="avatar" style="background:#FFD8E4">A</span><span class="grow">Ana<span class="sub">hči · mobilni</span></span>${ic('phone','class="chev"')}</button></div></div></div>`;
+  <div class="list"><button class="list-item" data-go="callLuka"><span class="avatar" style="background:#C3EFC9">L</span><span class="grow">Luka<span class="sub">Vnuk · mobilni</span></span>${ic('phone','class="chev"')}</button>
+  <button class="list-item" data-go="callOther" data-who="ana"><span class="avatar" style="background:#FFD8E4">A</span><span class="grow">Ana<span class="sub">Hči · mobilni</span></span>${ic('phone','class="chev"')}</button></div></div></div>`;
 
 /* ---- Ribolovec: zavihki ---- */
 function rbShell(inner,badge){const t=S.tab;
   const tab=(id,l,i,b)=>`<button class="${t===id?'on':''}" data-tab="${id}" ${t===id?'aria-current="page"':''}><span class="ind ${b?'badge-dot':''}">${ic(i)}</span>${l}</button>`;
-  return `${inner}${S.snack?`<div class="snackbar">${ic('check')}${S.snack}</div>`:''}<nav class="bnav" aria-label="Glavni meni">${tab('home','Domov','home')}${tab('learn','Lekcije','book')}${tab('history','Preverjanja','list',badge)}${tab('help','Pomoč','help')}</nav>`}
+  return `${inner}<nav class="bnav" aria-label="Glavni meni">${tab('home','Domov','home')}${tab('learn','Lekcije','book')}${tab('history','Preverjanja','list',badge)}${tab('help','Pomoč','help')}</nav>`}
 const aaBtn=`<button class="icon-btn aa" data-act="sizeSheet" aria-label="Velikost besedila in zaslona">Aa <span style="font-weight:500;font-size:16px;margin-left:4px">Velikost</span></button>`;
 V.rb=()=>{S.ctx=null;
   const pending=!S.resolved&&(S.readOn||S.history.length===0&&S.checked);
@@ -617,14 +647,14 @@ V.rb=()=>{S.ctx=null;
   if(S.tab==='home'){
     b=`<header class="rb-top home">${logo('#1A4B8C','#0A2545','class="logo"')}<h1>Ribolovec</h1>${aaBtn}</header>${shareBanner()}<div class="scroll"><div class="pad">
     <p class="h-screen" style="margin-top:0">Dober dan, Marija</p>
-    ${pending?`<button class="status-alert" data-act="openResult"><span class="circle" style="background:var(--red);color:#fff">${ic('stop')}</span><span class="grow"><b style="display:block">1 sumljivo sporočilo</b>9/10 – zelo verjetno prevara</span>${ic('chev','style="width:24px;height:24px"')}</button>`:''}
+    ${pending?`<button class="status-alert" data-act="openResult"><span class="circle" style="background:var(--red);color:#fff">${ic('stop')}</span><span class="grow"><b style="display:block">1 sumljivo sporočilo</b>9/10 – zelo verjetno prevara${S.reportLater?'<br>Še ni prijavljeno.':''}</span>${ic('chev','style="width:24px;height:24px"')}</button>`:''}
     ${S.readOn?`<div class="card status-ok row"><span class="circle" style="background:var(--green);color:#fff">${ic('shield')}</span><span class="grow"><b>Ribolovec bdi nad vami.</b> Vsak SMS z neznane številke preveri sam.</span></div>`
       :`<div class="card status-off"><div class="row"><span class="circle" style="background:var(--yellow);color:#fff">${ic('info')}</span><span class="grow"><b>Samodejno preverjanje je izklopljeno.</b> Sporočila lahko preverite sami.</span></div>
        <button class="btn btn-out" data-go="consent" style="margin-top:12px;border-color:#7A5900;color:#4A3600">Vklopite samodejno preverjanje</button></div>`}
-    <button class="btn btn-filled btn-big" data-go="shareIntro">${ic('share')}Preverite sporočilo</button>
+    <button class="btn btn-filled btn-big" data-go="shareIntro">${logo('#fff','#D8E2FF','style="width:30px;height:20px"')}Preverite sporočilo</button>
     <p class="section">Ko niste prepričani</p>
-    <div class="list"><button class="list-item" data-go="callLuka"><span class="avatar" style="background:#C3EFC9">L</span><span class="grow">Pokličite Luko<span class="sub">vnuk · vaša zaupna oseba</span></span>${ic('phone','class="chev"')}</button>
-    <button class="list-item" data-go="callHelp"><span class="avatar" style="background:var(--primary-container);color:var(--primary)">${ic('people','style="width:26px;height:26px"')}</span><span class="grow">Pokličite pomoč Ribolovca<span class="sub">prostovoljci · vsak dan od 8. do 20. ure</span></span>${ic('phone','class="chev"')}</button></div>
+    <div class="list"><button class="list-item" data-go="callLuka"><span class="avatar" style="background:#C3EFC9">L</span><span class="grow">Pokličite Luko<span class="sub">Vnuk · vaša zaupna oseba</span></span>${ic('phone','class="chev"')}</button>
+    <button class="list-item" data-go="callHelp"><span class="avatar" style="background:var(--primary-container);color:var(--primary)">${ic('people','style="width:26px;height:26px"')}</span><span class="grow">Pokličite pomoč Ribolovca<span class="sub">Vsak dan od 8. do 20. ure</span></span>${ic('phone','class="chev"')}</button></div>
     </div></div>`;
   } else if(S.tab==='learn'){
     const done=LESSONS.filter(l=>caught.has(l.fish)).length;
@@ -638,18 +668,21 @@ V.rb=()=>{S.ctx=null;
     const items=[...S.history]; if(pending) items.unshift({pending:true});
     const safeItems=[...S.safe].reverse().map(m=>`<button class="hist" data-go="result" data-m="${m}" data-ro=""><span class="circle" style="background:var(--green);color:#fff">${ic('check')}</span><span class="grow"><span class="pill" style="background:var(--green)">${MSGS[m].score}/10</span> <b>Verjetno varno</b><span class="sub">SMS · ${MSGS[m].from} · prejeto ${MSGS[m].time}</span><span style="display:block;margin-top:2px">»${MSGS[m].html}«</span></span>${ic('chev','class="chev"')}</button>`).join('');
     b=`<header class="rb-top home"><h1>Preverjanja</h1>${aaBtn}</header>${shareBanner()}`+(items.length||S.safe.size?`<div class="scroll"><div class="pad"><p class="lead">Sporočila, ki jih je preveril Ribolovec.</p>
-      ${items.map(h=>`<button class="hist" data-go="result" data-ro="${h.pending?'':'1'}"><span class="circle" style="background:var(--red);color:#fff">${ic('stop')}</span><span class="grow"><span class="pill">9/10</span> <b>Zelo verjetno prevara</b><span class="sub">SMS · ${SCAM.from} · danes ob 9.41</span><span style="display:block;margin-top:2px">${h.pending?'Še niste odločili, kaj boste storili.':'Izbrisano in prijavljeno SI-CERT-u.'}</span></span>${ic('chev','class="chev"')}</button>`).join('')}${safeItems}</div></div>`
+      ${items.map(h=>`<button class="hist" data-go="result" data-ro="${h.pending?'':'1'}"><span class="circle" style="background:var(--red);color:#fff">${ic('stop')}</span><span class="grow"><span class="pill">9/10</span> <b>Zelo verjetno prevara</b><span class="sub">SMS · ${SCAM.from} · danes ob 9.41</span><span style="display:block;margin-top:2px">${h.pending?(S.reportLater?'Še ni prijavljeno. Pritisnite za prijavo.':'Še niste odločili, kaj boste storili.'):'Izbrisano in prijavljeno SI-CERT-u.'}</span></span>${ic('chev','class="chev"')}</button>`).join('')}${safeItems}</div></div>`
       :`<div class="empty"><svg viewBox="0 0 150 110" style="width:150px" aria-hidden="true"><path d="M10 80q20-12 40 0t40 0 40 0" stroke="#C5C6D0" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M40 52C52 30 82 30 98 52 82 74 52 74 40 52z" fill="#D8E2FF"/><path d="M44 52L28 38q5 14 0 28z" fill="#A9BDE8"/><circle cx="86" cy="48" r="4" fill="#1A4B8C"/></svg>
         <h2>Še ni preverjenih sporočil</h2><p>Ko Ribolovec preveri sporočilo, ga najdete tukaj. Videli boste oceno in kaj ste storili.</p>
-        <button class="btn btn-tonal" data-go="shareIntro" style="width:auto;margin-top:8px">${ic('share')}Preverite sporočilo</button></div>`);
+        <button class="btn btn-tonal" data-go="shareIntro" style="width:auto;margin-top:8px">${logo()}Preverite sporočilo</button></div>`);
   } else {
     b=`<header class="rb-top home"><h1>Pomoč</h1>${aaBtn}</header>${shareBanner()}<div class="scroll"><div class="pad">
     <div class="card" style="background:var(--primary-container);color:var(--on-primary-container)"><h2>Pomoč Ribolovca</h2><p>Prostovoljec z vami preveri sporočilo. Vsak dan od 8. do 20. ure. Klic je brezplačen.</p><button class="btn btn-filled" data-go="callHelp" style="margin-top:12px">${ic('phone')}Pokličite</button></div>
-    <p class="section">Zaupne osebe</p><div class="list"><button class="list-item" data-go="callLuka"><span class="avatar" style="background:#C3EFC9">L</span><span class="grow">Luka<span class="sub">vnuk · mobilni</span></span>${ic('phone','class="chev"')}</button></div>
+    <p class="section">Zaupne osebe</p><div class="list"><button class="list-item" data-go="callLuka"><span class="avatar" style="background:#C3EFC9">L</span><span class="grow">Luka<span class="sub">Vnuk · mobilni</span></span>${ic('phone','class="chev"')}</button></div>
     <p class="section">Če ste že kaj poslali</p><div class="list"><button class="list-item" data-go="urgent"><span class="circle" style="background:var(--red-c);color:var(--red)">${ic('warn')}</span><span class="grow">Ste plačali ali vpisali podatke?<span class="sub">Koraki, ki jih naredite takoj</span></span>${ic('chev','class="chev"')}</button></div>
     <p class="section">Nastavitve</p><div class="list">
       <button class="list-item" data-act="sizeSheet"><span class="circle" style="background:var(--surface-ch)">${ic('zoom')}</span><span class="grow">Velikost besedila in zaslona<span class="sub">Besedilo: ${['običajno','večje','največje'][textSize]} · zaslon: ${['običajen','povečan'][zoom]}</span></span>${ic('chev','class="chev"')}</button>
-      <button class="list-item" data-go="${S.readOn?'readSettings':'consent'}"><span class="grow">Samodejno preverjanje SMS-ov<span class="sub">${S.readOn?'Vklopljeno':'Izklopljeno'}</span></span><span class="toggle ${S.readOn?'on':''}" aria-hidden="true"></span></button></div>
+      <button class="list-item" role="switch" aria-checked="${S.readOn}" data-act="toggleRead"><span class="grow">Samodejno preverjanje SMS-ov<span class="sub">${S.readOn?'Vklopljeno':'Izklopljeno'}</span></span><span class="toggle ${S.readOn?'on':''}" aria-hidden="true"></span></button></div>
+    <p class="section">Kako uporabljati Ribolovca</p><div class="list">
+      <button class="list-item" data-go="helpScore"><span class="grow">Kaj pomeni ocena od 1 do 10?</span>${ic('chev','class="chev"')}</button>
+      <button class="list-item" data-go="helpShare"><span class="grow">Kako delim zaslon?</span>${ic('chev','class="chev"')}</button></div>
     </div></div>`;
   }
   return rbShell(b,pending);
@@ -666,9 +699,8 @@ V.consent=()=>`${topbar('Samodejno preverjanje')}<div class="scroll"><div class=
   <p class="small">Soglasje lahko kadar koli prekličete v zavihku Pomoč. Več o tem v izjavi o varstvu osebnih podatkov.</p>
   <div class="stack"><button class="btn btn-filled" data-act="askPerm">Dovolim</button><button class="btn btn-text" data-act="back">Ne zdaj</button></div></div></div>`;
 V.readSettings=()=>`${topbar('Samodejno preverjanje')}<div class="scroll"><div class="pad">
-  <div class="card row"><span class="grow"><b>Vklopljeno</b><br><span class="small">Ribolovec preverja SMS-e z neznanih številk.</span></span><span class="toggle on" aria-hidden="true"></span></div>
-  <p>Če preverjanje izklopite, lahko sporočila še vedno preverite sami z gumbom <b>Preverite sporočilo</b>.</p>
-  <button class="btn btn-out" data-act="readOff">Izklopite samodejno preverjanje</button></div></div>`;
+  <button class="switch" role="switch" aria-checked="${S.readOn}" data-act="toggleRead"><span class="grow"><b>${S.readOn?'Vklopljeno':'Izklopljeno'}</b><br><span class="small">${S.readOn?'Ribolovec preverja SMS-e z neznanih številk.':'Ribolovec ne bere vaših SMS-ov.'}</span></span><span class="toggle ${S.readOn?'on':''}" aria-hidden="true"></span></button>
+  <p>Če preverjanje izklopite, lahko sporočila še vedno preverite sami z gumbom <b>Preverite sporočilo</b>.</p></div></div>`;
 
 /* ---- Deljenje zaslona ---- */
 V.shareIntro=()=>`${topbar('Preverite sporočilo')}<div class="scroll"><div class="pad">
@@ -685,26 +717,29 @@ V.shareStep=()=>`${topbar('Preverite sporočilo')}${shareBanner()}<div class="sc
   <button class="btn btn-filled btn-big" data-act="openMessages">${ic('msg')}Odprite Sporočila</button></div></div>`;
 
 /* ---- Rezultat ---- */
-V.result=({ro,m='scam'})=>{const M=MSGS[m],scam=m==='scam';S.ctx=m;return `${topbar('Rezultat preverjanja')}${shareBanner()}<div class="scroll"><div class="pad">${riskBlock(M)}
+V.result=({ro,m='scam'})=>{const M=MSGS[m],scam=m==='scam';S.ctx=m;const later_=scam&&S.reportLater&&!S.resolved;return `${topbar('Rezultat preverjanja')}${shareBanner()}<div class="scroll"><div class="pad">${riskBlock(M)}
   ${ro?`<div class="info-box">${ic('check')}<span>Sporočilo ste izbrisali in prijavili SI-CERT-u.</span></div>`:''}
-  <section class="card"><h2>Sporočilo</h2><p class="small">SMS · ${M.from} · ${M.time}</p><div class="quote">${M.html}</div></section>
-  <section class="card"><h2>Zakaj tako mislimo</h2><ul class="reasons">${M.reasons.map((r,i)=>`<li><span class="n">${i+1}</span><span>${r}</span></li>`).join('')}</ul></section>
   <section class="card" style="background:var(--primary-container);color:var(--on-primary-container)"><h2>Kaj storiti zdaj</h2><ol class="steps">${M.todo.map(t=>`<li><span>${t}</span></li>`).join('')}</ol></section>
+  <section class="card"><h2>Zakaj tako mislimo</h2><ul class="reasons">${M.reasons.map((r,i)=>`<li><span class="n">${i+1}</span><span>${r}</span></li>`).join('')}</ul></section>
+  <section class="card"><h2>Sporočilo</h2><p class="small">SMS · ${M.from} · ${M.time}</p><div class="quote">${M.html}</div></section>
   <p class="ai-note">${ic('info')}<span>Oceno je pripravil računalnik. Ni vedno pravilna, zato lahko vedno pokličete svojo zaupno osebo ali naše prostovoljce.</span></p>
-  ${ro?'':`<p class="ask-q">Ste še vedno v dvomih?</p><div class="stack"><button class="btn btn-filled" data-go="ask">${ic('people')}Da, želim vprašati nekoga</button>
-  <button class="btn btn-out" data-${scam?'go="replied">Ne, vem, da je prevara':'act="safeOk">Ne, sporočilo je v redu'}</button></div>`}</div></div>`};
+  <button class="list-item" data-go="helpScore" style="background:var(--surface-c);border-radius:16px"><span class="grow">Kaj pomeni ocena od 1 do 10?</span>${ic('chev','class="chev"')}</button>
+  </div></div>
+  ${ro?'':later_?`<div class="actionbar"><button class="btn btn-filled" data-go="report">${ic('trash')}Izbrišite in prijavite</button></div>`
+  :`<div class="actionbar"><p class="ask-q">Ste še vedno v dvomih?</p><button class="btn btn-filled" data-go="ask">${ic('people')}Da, želim vprašati nekoga</button>
+  <button class="btn btn-out" data-${scam?'go="replied">Ne, vem, da je prevara':'act="safeOk">Ne, sporočilo je v redu'}</button></div>`}`};
 
 /* ---- Zaupna oseba ---- */
 V.ask=()=>`${topbar('Vprašajte nekoga')}<div class="scroll"><div class="pad">
   <h2 class="h-screen">Bi raje vprašali osebo?</h2>
   <p class="lead">Medtem na sporočilo ne odgovarjajte. Ničesar ne boste zamudili.</p>
-  <div class="card"><div class="contact"><span class="avatar" style="background:#C3EFC9">L</span><span><span class="nm">Luka</span><span class="small">vnuk · vaša zaupna oseba</span></span></div>
+  <div class="card"><div class="contact"><span class="avatar" style="background:#C3EFC9">L</span><span><span class="nm">Luka</span><span class="small">Vnuk · vaša zaupna oseba</span></span></div>
   <div class="stack" style="margin-top:14px"><button class="btn btn-filled" data-go="callLuka">${ic('phone')}Pokličite Luko</button><button class="btn btn-out" data-go="lukaSms">${ic('msg')}Pošljite mu sporočilo</button></div></div>
-  <div class="card out"><div class="contact"><span class="avatar" style="background:var(--primary-container);color:var(--primary)">${ic('people','style="width:28px;height:28px"')}</span><span><span class="nm">Pomoč Ribolovca</span><span class="small">prostovoljci · vsak dan od 8. do 20. ure</span></span></div>
+  <div class="card out"><div class="contact"><span class="avatar" style="background:var(--primary-container);color:var(--primary)">${ic('people','style="width:28px;height:28px"')}</span><span><span class="nm">Pomoč Ribolovca</span><span class="small">Vsak dan od 8. do 20. ure</span></span></div>
   <button class="btn btn-tonal" data-go="callHelp" style="margin-top:14px">${ic('phone')}Pokličite pomoč</button></div></div></div>`;
-V.callLuka=()=>`<div class="call"><div class="rel">Klic</div><span class="avatar" style="background:#C3EFC9;color:#072812">L</span><div class="who">Luka</div><div class="rel">vnuk · mobilni</div>
-  <div class="st">${cur().state==='noanswer'?'Ni odgovora':'<span class="dots">Klicanje</span>'}</div>
-  <button class="end" data-act="endLuka" aria-label="Končajte klic">${ic('phone')}</button><div class="endl">Končaj klic</div></div>`;
+V.callLuka=()=>`<div class="call"><div class="rel">Klic</div><span class="avatar" style="background:#C3EFC9;color:#072812">L</span><div class="who">Luka</div><div class="rel">Vnuk · mobilni</div>
+  <div class="st" role="status">${cur().state==='noanswer'?'Luka se ne oglasi':'<span class="dots">Klicanje</span>'}</div>
+  ${cur().state==='noanswer'?`<button class="btn btn-tonal" data-act="endLuka" style="margin-top:auto">Nazaj na izbiro</button>`:`<button class="end" data-act="endLuka" aria-label="Končajte klic">${ic('phone')}</button><div class="endl">Končaj klic</div>`}</div>`;
 V.lukaNo=()=>`${topbar('Vprašajte nekoga')}<div class="scroll"><div class="pad">
   <div class="error-box">${ic('phone')}<span><b>Luka se ne oglasi</b></span></div>
   <div class="stack"><button class="btn btn-filled btn-big" data-go="callHelp">${ic('phone')}Pokličite pomoč Ribolovca</button>
@@ -714,7 +749,7 @@ V.lukaSms=()=>`${topbar('Sporočilo Luki')}<div class="scroll"><div class="pad">
   ${cur().sent?`<div class="info-box">${ic('check')}<span><b>Poslano.</b> Luka bo odgovoril, ko bo utegnil.</span></div><p class="lead">Ne želite čakati? Prostovoljec je dosegljiv zdaj.</p>
   <div class="stack"><button class="btn btn-filled btn-big" data-go="callHelp">${ic('phone')}Pokličite pomoč Ribolovca</button><button class="btn btn-text" data-act="back">Nazaj</button></div>`
   :`<p class="lead">To sporočilo bomo poslali Luki. Lahko ga spremenite.</p><div class="bubble me" style="max-width:100%">${lukaText()}</div>
-  ${ctx()==='luka'?'':`<div class="row" style="font-size:17px"><span class="toggle on" aria-hidden="true"></span>${ctx()==='scam'?'Priloženo je tudi sumljivo sporočilo.':'Priloženo je tudi sporočilo, ki ga preverjate.'}</div>`}
+  ${ctx()==='luka'?'':`<button class="switch" role="switch" aria-checked="${S.attach}" data-act="toggleAttach"><span class="toggle ${S.attach?'on':''}" aria-hidden="true"></span><span class="grow">${ctx()==='scam'?'Priložite sumljivo sporočilo':'Priložite sporočilo, ki ga preverjate'}<span class="sub">${S.attach?'Luka ga bo videl.':'Luka ga ne bo videl.'}</span></span></button>`}
   <button class="btn btn-filled" data-act="sendLuka">${ic('send')}Pošljite</button>`}</div></div>`;
 
 /* ---- Klic na pomoč: dve ločeni vprašanji ---- */
@@ -736,12 +771,14 @@ V.callHelp=()=>{const c=cur(),st=c.state||'ringing',n=c.n||0;let inner='';
     inner=`<div class="st">Povezano</div><div class="caption" aria-live="polite">${caps.map(([w,t,me])=>`<div class="cap ${me?'me':''}"><b>${w}</b>${t}</div>`).join('')}</div>
     ${q?`<div class="call-q"><p><b>Nina vpraša:</b> ${q[1]}</p><div class="two"><button class="btn btn-filled" data-act="helpAns" data-q="${q[0]}" data-a="no">Ne</button><button class="btn btn-out" data-act="helpAns" data-q="${q[0]}" data-a="yes">Da</button></div></div>`:''}
     ${c.a2?`<div class="call-q"><button class="btn btn-filled" data-act="helpDone">${c.a2==='yes'?'Pokažite nujne korake':c.a1==='yes'?'Pokažite, kaj storiti':ic('trash')+'Izbrišite in prijavite'}</button></div>`:''}`;}
+  if(st==='ended'){const d=c.sec||0;inner=`<div class="st" role="status" style="font-size:24px;margin-top:24px">Klic je končan · ${String(Math.floor(d/60)).padStart(2,'0')}:${String(d%60).padStart(2,'0')}</div>`;}
   const talk=st!=='ringing';
+  if(st==='ended') return `<div class="call"><span class="avatar" style="background:var(--primary-container);color:var(--primary)">N</span><div class="who">Nina</div><div class="rel">Prostovoljka Ribolovca</div>${inner}</div>`;
   return `<div class="call" style="padding-top:20px"><span class="avatar" style="background:var(--primary-container);color:var(--primary);${talk?'width:64px;height:64px;font-size:28px;margin-top:0':''}">${talk?'N':ic('people','style="width:56px;height:56px"')}</span>
-  <div class="who" style="${talk?'font-size:22px;margin-top:6px':''}">${talk?'Nina':'Pomoč Ribolovca'}</div><div class="rel">${talk?'prostovoljka Ribolovca':'brezplačna številka'}</div>${inner}
+  <div class="who" style="${talk?'font-size:22px;margin-top:6px':''}">${talk?'Nina':'Pomoč Ribolovca'}</div><div class="rel">${talk?'Prostovoljka Ribolovca':'Brezplačna številka'}</div>${inner}
   <button class="end" data-act="endHelp" aria-label="Končajte klic" style="${talk?'width:60px;height:60px;margin-top:12px':''}">${ic('phone')}</button></div>`};
 V.callOther=({who})=>`<div class="call"><div class="rel">Klic</div><span class="avatar" style="background:#FFD8E4;color:#31111D">${who==='113'?'113':'A'}</span>
-  <div class="who">${who==='113'?'Policija':'Ana'}</div><div class="rel">${who==='113'?'113':'hči · mobilni'}</div>
+  <div class="who">${who==='113'?'Policija':'Ana'}</div><div class="rel">${who==='113'?'113':'Hči · mobilni'}</div>
   <div class="st"><span class="dots">Klicanje</span></div><p class="small" style="color:#fff;opacity:.8;margin-top:20px">Prototip: klic se ne izvede.</p>
   <button class="end" data-act="back2" aria-label="Končajte klic">${ic('phone')}</button><div class="endl">Končaj klic</div></div>`;
 
@@ -760,13 +797,33 @@ V.exposed=()=>`${topbar('Prevarantu ne pišite več')}<div class="scroll"><div c
   <li><span>Če vas kdo prosi za denar ali kodo, ne pošljite ničesar.</span></li></ol>
   <button class="btn btn-filled btn-big" data-go="report">${ic('trash')}Izbrišite in prijavite sporočilo</button></div></div>`;
 V.urgent=()=>`${topbar('Ukrepajte takoj')}<div class="scroll"><div class="pad">
-  <div class="error-box">${ic('warn')}<span><b>Hitro ukrepanje pomaga.</b><span>Prevara se lahko zgodi vsakomur. Naredite te korake po vrsti.</span></span></div>
-  <ol class="steps"><li><span><b>Pokličite svojo banko</b> na številko na hrbtni strani bančne kartice. Prosite, naj kartico blokirajo.</span></li>
-  <li><span><b>Pokličite policijo</b> na 113 in povejte, kaj se je zgodilo.</span></li>
-  <li><span><b>Prijavite sporočilo</b> SI-CERT-u, da ne ujame še koga.</span></li></ol>
-  <div class="info-box">${ic('info')}<span>Ribolovec ne ve, pri kateri banki ste. Številka na vaši kartici je vedno prava.</span></div>
-  <div class="stack"><button class="btn btn-red" data-go="callOther" data-who="113">${ic('phone')}Pokličite 113</button>
-  <button class="btn btn-out" data-go="report">${ic('flag')}Prijavite sporočilo</button></div></div></div>`;
+  <div class="error-box">${ic('warn')}<span><b>Hitro ukrepanje pomaga.</b><span>Prevara se lahko zgodi vsakomur. Naredite te tri korake po vrsti.</span></span></div>
+  <section class="stepcard"><h3><span class="n">1</span>Pokličite svojo banko</h3>
+    <svg viewBox="0 0 280 150" style="width:100%;max-width:300px" role="img" aria-label="Hrbtna stran bančne kartice. Telefonska številka banke je zgoraj, pod črnim trakom.">
+      <rect x="2" y="2" width="276" height="146" rx="14" fill="#E6E3DC" stroke="#5E5E5E" stroke-width="2"/><rect x="2" y="22" width="276" height="28" fill="#141414"/>
+      <rect x="16" y="60" width="150" height="26" rx="4" fill="#fff" stroke="#5E5E5E"/><rect x="16" y="98" width="232" height="30" rx="6" fill="#FFE9A8" stroke="#A1180F" stroke-width="3"/>
+      <text x="26" y="118" font-family="Roboto,Arial" font-size="15" fill="#141414">☎ telefonska številka banke</text></svg>
+    <p>Številka je na <b>hrbtni strani bančne kartice</b>. Prosite, naj kartico takoj blokirajo.</p>
+    <p class="small">Ribolovec ne ve, pri kateri banki ste, zato vas ne poveže sam. Številka na kartici je vedno prava.</p></section>
+  <section class="stepcard"><h3><span class="n">2</span>Pokličite policijo</h3><p>Na številko 113 povejte, kaj se je zgodilo.</p>
+    <button class="btn btn-out" data-act="ask113">${ic('phone')}Pokličite 113</button></section>
+  <section class="stepcard"><h3><span class="n">3</span>Prijavite sporočilo</h3><p>SI-CERT bo opozoril še druge.</p>
+    <button class="btn btn-filled" data-go="report">${ic('flag')}Prijavite sporočilo</button></section>
+</div></div>`;
+
+V.helpScore=()=>`${topbar('Kaj pomeni ocena')}<div class="scroll"><div class="pad">
+  <p class="lead">Ribolovec vsako sporočilo oceni od 1 do 10. Višja kot je številka, bolj verjetno je prevara.</p>
+  <div class="band" style="background:var(--green-c);color:#072812">${ic('check','style="width:28px;height:28px"')}<span><b>1 do 3: verjetno varno</b>Sporočilo lahko mirno preberete.</span></div>
+  <div class="band" style="background:var(--yellow-c);color:#2B1E00">${ic('warn','style="width:28px;height:28px"')}<span><b>4 do 6: sumljivo</b>Ne odgovarjajte in ne pritiskajte povezav, dokler pošiljatelja ne preverite.</span></div>
+  <div class="band" style="background:var(--red);color:#fff">${ic('stop','style="width:28px;height:28px"')}<span><b>7 do 10: zelo verjetno prevara</b>Ne odgovarjajte. Sporočilo izbrišite in prijavite.</span></div>
+  <p class="ai-note">${ic('info')}<span>Oceno pripravi računalnik in ni vedno pravilna. Če niste prepričani, pokličite svojo zaupno osebo ali naše prostovoljce.</span></p></div></div>`;
+V.helpShare=()=>`${topbar('Kako delim zaslon')}<div class="scroll"><div class="pad">
+  <p class="lead">Z deljenjem zaslona Ribolovcu pokažete sporočilo, ne da bi ga kopirali.</p>
+  <ol class="steps"><li><span>V Ribolovcu pritisnite <b>Preverite sporočilo</b> in nato <b>Začnite deliti zaslon</b>.</span></li>
+  <li><span>Telefon vas vpraša za dovoljenje. Pritisnite <b>Začni</b>.</span></li>
+  <li><span>Odprite sporočilo, ki vas skrbi. Na vrhu je ves čas rdeč pas, da veste, da delite zaslon.</span></li>
+  <li><span>Pritisnite modri gumb <b>Preverite to sporočilo</b>. Deljenje se nato samo ustavi.</span></li></ol>
+  <button class="btn btn-filled" data-go="shareIntro">Preizkusite zdaj</button></div></div>`;
 
 /* ---- Prijava z napako ---- */
 V.report=()=>{const st=cur().state||'idle';
@@ -777,12 +834,13 @@ V.report=()=>{const st=cur().state||'idle';
   <p class="lead">Sporočilo bomo izbrisali iz vašega telefona in ga prijavili SI-CERT-u, državnemu centru, ki skrbi za varnost na spletu. Tako lahko opozorijo še druge.</p>
   <div class="card out"><h2>Kaj pošljemo</h2><p>Samo besedilo sporočila in številko pošiljatelja. Vašega imena in vaše številke ne pošljemo.</p></div>
   <button class="btn btn-filled btn-big" data-act="sendReport">${st==='error'?'Poskusite znova':ic('trash')+'Izbrišite in prijavite'}</button>
-  <button class="btn btn-text" data-act="back">Ne zdaj</button></div></div>`};
+  <button class="btn btn-text" data-act="reportLater">Ne zdaj, na začetni zaslon</button></div></div>`};
 V.done=()=>`<div class="center"><span class="big-ic" style="background:var(--green-c);color:var(--green)">${ic('tick')}</span>
   <h2 class="h-screen">Dobro ste ravnali</h2>
   <p class="lead" style="font-size:19px">Sporočilo je izbrisano in prijavljeno SI-CERT-u.${S.a2==='yes'?'':' Prevarant od vas ni dobil ničesar.'}</p>
   <button class="btn btn-filled" data-act="finish" style="margin-top:12px">Na začetek</button>
-  <button class="btn btn-tonal" data-act="toLesson">${ic('book')}Naučite se prepoznati to prevaro</button></div>`;
+  <button class="btn btn-tonal" data-act="toLesson">${ic('book')}Naučite se prepoznati to prevaro</button></div>
+  ${S.undoable?`<div class="undo" role="status"><span>Sporočilo je izbrisano.</span><button data-act="undoDelete">Razveljavi</button></div>`:''}`;
 
 /* ---- Lekcija in preizkus ---- */
 const L=id=>LESSONS.find(l=>l.id===id);
@@ -801,8 +859,8 @@ V.quiz=(c)=>{const l=L(c.id),q=l.quiz[c.i],ans=c.ans;
   return `${topbar('Preizkus')}<div class="scroll"><div class="pad">
   <p class="small" style="margin:0">${l.title} · sporočilo ${c.i+1} od 4</p><div class="progress" aria-hidden="true">${l.quiz.map((_,k)=>`<span class="${k<=c.i?'on':''}"></span>`).join('')}</div>
   <h2 class="h-screen">Prevara ali pravo sporočilo?</h2><div class="msgcard"><span class="from">${q.from}</span>${q.text}</div>
-  ${ans==null?`<div class="stack"><button class="btn btn-out btn-big" data-act="quizAns" data-a="1" style="color:var(--red);border-color:var(--red)">${ic('stop')}To je prevara</button>
-    <button class="btn btn-out btn-big" data-act="quizAns" data-a="0" style="color:var(--green);border-color:var(--green)">${ic('check')}To je pravo sporočilo</button></div>`
+  ${ans==null?`<div class="stack"><button class="btn btn-big quiz-btn" data-act="quizAns" data-a="1" style="background:var(--red-c);color:var(--on-red-c);border:2px solid var(--red)">${ic('stop')}To je prevara</button>
+    <button class="btn btn-big quiz-btn" data-act="quizAns" data-a="0" style="background:var(--green-c);color:#072812;border:2px solid var(--green)">${ic('check')}To je pravo sporočilo</button></div>`
   :`<div class="fb ${ans===q.scam?'ok':'no'}" role="status"><b>${ans===q.scam?'Pravilno':'Ni čisto tako, a nič hudega'}</b>${q.scam?'To je prevara. ':'To je pravo sporočilo. '}${q.why}</div>
     <button class="btn btn-filled" data-act="quizNext">${c.i<3?'Naprej':'Rezultat'}</button>`}</div></div>`};
 V.quizEnd=({id,score,isNew})=>{const l=L(id),win=score===4;
@@ -821,6 +879,12 @@ function dialogHTML(){
   if(S.dialog==='cast') return `<div class="scrim"><div class="dialog" role="dialog" aria-modal="true">${ic('share','class="dic"')}<h2>Želite deliti zaslon z aplikacijo Ribolovec?</h2>
     <p>Ribolovec bo videl vse, kar je na zaslonu, dokler deljenja ne ustavite. Med deljenjem ne odpirajte spletne banke in ne vpisujte gesel.</p>
     <div class="acts"><button class="btn btn-filled" data-act="castYes">Začni</button><button class="btn btn-text" data-act="castNo">Prekliči</button></div></div></div>`;
+  if(S.dialog==='c113') return `<div class="scrim"><div class="dialog" role="alertdialog" aria-modal="true">${ic('phone','class="dic"')}<h2>Pokličem policijo na 113?</h2>
+    <p>Klic na 113 je namenjen nujnim primerom. Pokličite, če ste že poslali denar ali podatke.</p>
+    <div class="acts"><button class="btn btn-red" data-act="call113">Pokliči 113</button><button class="btn btn-text" data-act="closeDialog">Prekliči</button></div></div></div>`;
+  if(S.dialog==='readOff') return `<div class="scrim"><div class="dialog" role="alertdialog" aria-modal="true">${ic('shield','class="dic"')}<h2>Izklopim samodejno preverjanje?</h2>
+    <p>Ribolovec vas ne bo več sam opozoril na sumljive SMS-e. Sporočila boste morali preverjati sami.</p>
+    <div class="acts"><button class="btn btn-filled" data-act="closeDialog">Ne, pustite vklopljeno</button><button class="btn btn-text" data-act="readOffYes">Da, izklopite</button></div></div></div>`;
   if(S.dialog==='size') return `<div class="scrim bottom" data-act="closeDialog"><div class="sheet" role="dialog" aria-modal="true" aria-label="Velikost besedila in zaslona" data-stop="1"><div class="handle"></div>
     <h2>Velikost besedila in zaslona</h2>
     <div><p class="lbl">Velikost besedila</p><div class="segbtns">${['Običajno','Večje','Največje'].map((t,i)=>`<button class="${textSize===i?'on':''}" data-act="setText" data-v="${i}" aria-pressed="${textSize===i}">${textSize===i?ic('tick'):''}${t}</button>`).join('')}</div></div>
@@ -843,7 +907,7 @@ function paint(top){
   screenEl.style.setProperty('--t',[1,1.15,1.3][textSize]);
   view.style.zoom=dark?1:[1,1.12][zoom];
   const prev=view.querySelector('.scroll')?.scrollTop||0;
-  view.innerHTML=V[s](c)+(S.headsUp?`<div class="headsup">${rbNotif(`SMS: ${MSGS[S.headsUp].from}. Deljenje zaslona se je ustavilo.`,S.headsUp)}</div>`:'')+dialogHTML();
+  view.innerHTML=(dark?'':callBanner())+V[s](c)+(S.headsUp?`<div class="headsup">${rbNotif(`SMS: ${MSGS[S.headsUp].from}. Deljenje zaslona se je ustavilo.`,S.headsUp)}</div>`:'')+(S.snack&&!dark?`<div class="snackbar" role="status" style="bottom:${s==='rb'?96:16}px">${ic('check')}${S.snack}</div>`:'')+dialogHTML();
   if(!top){const sc=view.querySelector('.scroll');if(sc)sc.scrollTop=prev}
   (SCREEN_FLOW[s]||[]).forEach(k=>S.seen.add(k));
   if(s==='lock'&&S.readOn)S.seen.add('notif');
@@ -852,10 +916,10 @@ function paint(top){
   document.getElementById('flow').innerHTML=FLOW.map(([k,t,d])=>`<li class="${d==='d'?'d':''} ${S.seen.has(k)?'seen':''} ${now.has(k)?'now':''} ${d==='no'?'no':''}">${t}</li>`).join('');
 }
 function render(top){
-  paint(top);const c=cur();
-  if(c.s==='callLuka'&&!c.t){c.t=1;later(()=>{c.state='noanswer';paint();later(()=>{if(cur()===c)replace('lukaNo')},1500)},4200)}
+  paint(top);const c=cur();if(c.s==='lock')S.lockSeen=true;
+  if(c.s==='callLuka'&&!c.t){c.t=1;later(()=>{c.state='noanswer';paint()},4200)}
   if(c.s==='callHelp'&&!c.t&&c.state==='talk'){c.t=1;later(()=>{c.n=2;paint();capBottom()},2500)}
-  if(c.s==='callHelp'&&!c.t){c.t=1;later(()=>{c.state='talk';c.n=1;paint();later(()=>{c.n=2;paint();capBottom()},3000)},2000)}
+  if(c.s==='callHelp'&&!c.t){c.t=1;later(()=>{c.state='talk';c.start=Date.now();c.n=1;paint();later(()=>{c.n=2;paint();capBottom()},3000)},2000)}
 }
 const capBottom=()=>{const x=view.querySelector('.caption');if(x)x.scrollTop=x.scrollHeight};
 
@@ -863,8 +927,8 @@ const capBottom=()=>{const x=view.querySelector('.caption');if(x)x.scrollTop=x.s
 const A={
   checkShared:el=>{const m=el.dataset.m;S.reading=m;paint();later(()=>{S.reading=null;S.headsUp=m;S.sharing=false;if(m==='scam')S.checked=true;else{S.safe.delete(m);S.safe.add(m)}paint()},2000)},
   shareFromCall:()=>{S.inCall=true;S.dialog='cast';render()},
-  backToCall:()=>{S.headsUp=false;go('callHelp',{state:'talk',n:1})},
-  helpSafe:()=>{S.inCall=false;const m=ctx();S.tab='home';reset('rb');snack(m?'Nina je potrdila, da je sporočilo varno.':'Klic je končan.')},
+  backToCall:()=>{S.headsUp=false;const e=S.callEntry;if(e){if(e.ctxAt!==ctx()){e.ctxAt=ctx();e.n=1;e.t=0}clearTimers();S.dialog=null;S.stack.push(e);render(true)}else go('callHelp',{state:'talk',n:1,start:Date.now()})},
+  helpSafe:()=>{const m=ctx();endCall(()=>{S.tab='home';reset('rb');snack(m?'Klic je končan. Nina je potrdila, da je sporočilo varno.':'Klic z Nino je končan.')})},
   safeOk:()=>{S.tab='home';reset('rb');snack('Odlično. Sporočilo je videti varno, zato ga lahko mirno preberete.')},
   back,back2:()=>{S.stack.pop();render(true)},openResult,
   unlock:()=>reset('launcher'),
@@ -877,19 +941,28 @@ const A={
   permNo:()=>{S.dialog=null;back()},
   readOff:()=>{S.readOn=false;back();snack('Samodejno preverjanje je izklopljeno.')},
   startShare:()=>{S.dialog='cast';render()},
-  castYes:()=>{S.dialog=null;S.sharing=true;replace('shareStep')},
+  castYes:()=>{S.dialog=null;S.sharing=true;if(cur().s==='callHelp'){const e=cur();e.t=0;e.ctxAt=ctx();S.callEntry=e}replace('shareStep')},
   castNo:()=>{S.dialog=null;if(cur().s==='callHelp')S.inCall=false;cur().cancelled=true;render()},
   stopShare:()=>{S.sharing=false;render()},
   endLuka:()=>replace('lukaNo'),
+  dismiss:el=>dismiss(el.dataset.k),
+  reportLater:()=>{S.reportLater=true;S.tab='home';reset('rb');snack('Sporočilo še ni prijavljeno. Prijavite ga lahko v Preverjanjih.')},
+  ask113:()=>{S.dialog='c113';render()},
+  call113:()=>{S.dialog=null;go('callOther',{who:'113'})},
+  toggleRead:()=>{if(S.readOn){S.dialog='readOff';render()}else go('consent')},
+  readOffYes:()=>{S.dialog=null;S.readOn=false;render();snack('Samodejno preverjanje je izklopljeno.')},
+  toggleAttach:()=>{S.attach=!S.attach;render()},
+  undoDelete:()=>{S.smsDeleted=false;S.undoable=false;clearTimeout(undoT);snack('Sporočilo je spet v Sporočilih. Prijava je že poslana.')},
   sendLuka:()=>{S.lukaTexted=true;S.lukaSent.push(lukaText());cur().sent=true;render()},
-  endHelp:()=>{clearTimers();S.inCall=false;S.stack.pop();render(true)},
+  endHelp:()=>{const c=cur();if(c.state!=='talk'){clearTimers();S.inCall=false;S.stack.pop();render(true);return}
+    endCall(()=>{S.stack.pop();render(true);snack('Klic z Nino je končan.')})},
   helpAns:el=>{const c=cur();c[el.dataset.q]=el.dataset.a;S[el.dataset.q]=el.dataset.a;S.seen.add(el.dataset.q==='a1'?'replied':'paid');paint();capBottom()},
-  helpDone:()=>{const c=cur();S.inCall=false;replace(c.a2==='yes'?'urgent':c.a1==='yes'?'exposed':'report')},
+  helpDone:()=>{const c=cur(),t=c.a2==='yes'?'urgent':c.a1==='yes'?'exposed':'report';endCall(()=>{replace(t);snack('Klic z Nino je končan.')})},
   ans1:el=>{S.a1=el.dataset.a;go('paid')},
   ans2:el=>{S.a2=el.dataset.a;go(S.a2==='yes'?'urgent':S.a1==='yes'?'exposed':'report')},
   sendReport:()=>{S.offline=false;S.reportTries++;cur().state='sending';render();
     later(()=>{if(S.reportTries===1){S.offline=true;cur().state='error';S.seen.add('error');render(true);later(()=>{S.offline=false;paint()},2500)}
-      else{S.offline=false;S.resolved=true;S.smsDeleted=true;S.history=[{}];replace('done')}},1600)},
+      else{S.offline=false;S.resolved=true;S.smsDeleted=true;S.history=[{}];S.undoable=true;clearTimeout(undoT);undoT=setTimeout(()=>{S.undoable=false;if(cur().s==='done')paint()},10000);replace('done')}},1600)},
   finish:()=>{S.tab='home';reset('rb');snack('Prijava je poslana. Hvala, ker ste zaščitili tudi druge.')},
   toLesson:()=>{S.tab='learn';S.opened.add('rb');S.stack=[{s:'rb'}];go('lesson',{id:'stevilka'})},
   toLearn:()=>{S.tab='learn';S.stack=[{s:'rb'}];render(true)},
@@ -902,7 +975,11 @@ const A={
   setText:el=>{textSize=+el.dataset.v;render()},
   setZoom:el=>{zoom=+el.dataset.v;render()}
 };
-view.addEventListener('click',e=>{
+let sw=null,swiped=false;
+view.addEventListener('pointerdown',e=>{const n=e.target.closest('[data-swipe]');if(!n)return;sw={n,x:e.clientX,dx:0};swiped=false});
+view.addEventListener('pointermove',e=>{if(!sw)return;sw.dx=e.clientX-sw.x;if(Math.abs(sw.dx)>8){swiped=true;sw.n.style.transform=`translateX(${sw.dx}px)`;sw.n.style.opacity=String(1-Math.min(.8,Math.abs(sw.dx)/300))}});
+addEventListener('pointerup',()=>{if(!sw)return;const {n,dx}=sw;sw=null;if(Math.abs(dx)>100)dismiss(n.dataset.swipe);else{n.style.transform='';n.style.opacity=''}});
+view.addEventListener('click',e=>{if(swiped){swiped=false;e.stopPropagation();return}
   const el=e.target.closest('[data-go],[data-act],[data-tab],[data-sysgo]');if(!el)return;
   if(el.dataset.act==='closeDialog'&&el.classList.contains('scrim')&&e.target!==el)return;
   if(el.dataset.sysgo){reset('launcher');return}
