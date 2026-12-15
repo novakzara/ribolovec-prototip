@@ -548,24 +548,26 @@ const TASK_OLD={
 const FLOW=[
  ['start','An SMS from an unknown sender arrives',''],
  ['perm','Has the user allowed Ribolovec to read messages?','d'],
- ['share','No: the user opens Ribolovec and shares the screen','no'],
- ['notif','Ribolovec checks the message and sends a notification with the score',''],
+ ['notif','Yes: Ribolovec checks the SMS in the background and a notification shows the score (e.g. 9/10)',''],
+ ['share','No: the user opens Ribolovec and taps “Check a message”','no'],
+ ['wantShare','Does the user want to share the screen? (No → calls the help line)','d'],
+ ['autoread','Yes: the user opens the SMS; Ribolovec reads it by itself and shows the score at the bottom',''],
  ['result','Score 1–10 in number, words and colour, with reasons',''],
  ['unsure','Is the user still unsure?','d'],
- ['ask','Ribolovec suggests a trusted contact',''],
+ ['ask','Ribolovec suggests asking a trusted contact',''],
  ['avail','Is the trusted contact available?','d'],
  ['noanswer','No: Luka does not answer','no'],
  ['helpline','The user calls the Ribolovec help line (volunteer)',''],
  ['scam','Is the message a scam?','d'],
- ['replied','Did the user respond in any way: reply, call or link? (exposure). No → report','d'],
- ['exposed','Yes: stop replying, block the number, call the real child',''],
- ['paid','Yes: did the user give money, a code or card details? (victimisation)','d'],
- ['urgent','Yes: urgent steps (bank, police, report)',''],
- ['report','No: report with one tap',''],
- ['delete','The user deletes the message in the Messages app (only the default SMS app can delete SMS on Android)',''],
+ ['replied','Yes: did the user respond in any way: reply, call or tap the link? (exposure). No → report','d'],
+ ['paid','Yes: did the user give money, a code from an SMS or card details? (victimisation)','d'],
+ ['urgent','Yes: urgent steps (bank, block the card, police, SI-CERT)',''],
+ ['exposed','No: safety steps (stop replying, block the number, call the real family member)',''],
+ ['report','The user reports the message with one tap',''],
  ['error','Error: no internet, try again','no'],
+ ['delete','Then deletes it in the Messages app (only the default SMS app can delete SMS on Android)',''],
  ['end','End: scam avoided and reported','']];
-const SCREEN_FLOW={lukaAsk:['avail'],lock:['start','perm'],msgThread:['start'],shareIntro:['share'],shareStep:['share'],
+const SCREEN_FLOW={lukaAsk:['avail'],lock:['start','perm'],msgThread:['start'],shareIntro:['share','wantShare'],shareStep:['autoread'],
   result:['result','unsure'],ask:['ask','avail'],callLuka:['avail'],lukaNo:['noanswer'],lukaSms:['noanswer'],
   callHelp:['helpline','scam'],replied:['scam','replied'],paid:['paid'],exposed:['exposed'],urgent:['urgent'],report:['report'],done:['end'],delHelp:['delete']};
 
@@ -951,7 +953,7 @@ function paint(top){
   if(!top){const sc=view.querySelector('.scroll');if(sc)sc.scrollTop=prev}
   (SCREEN_FLOW[s]||[]).forEach(k=>S.seen.add(k));
   if(s==='lock'&&S.readOn)S.seen.add('notif');
-  if(S.headsUp)S.seen.add('notif');
+  if(S.headsUp||S.readingN)S.seen.add(S.readOn?'notif':'autoread');
   const now=new Set(SCREEN_FLOW[s]||[]);
   document.getElementById('flow').innerHTML=FLOW.map(([k,t,d])=>`<li class="${d==='d'?'d':''} ${S.seen.has(k)?'seen':''} ${now.has(k)?'now':''} ${d==='no'?'no':''}">${t}</li>`).join('');
 }
