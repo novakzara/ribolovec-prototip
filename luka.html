@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ribolovec Skrbnik – prototip za Luko (Android)</title>
+<meta name="claude:search" content="Klikljiv prototip aplikacije Ribolovec Skrbnik za vnuka Luko: obvestila o sumljivih sporočilih babice Marije, nujno opozorilo, ko vpiše podatke kartice, koraki za pomoč in spodbuda k samostojnosti, z omejenim deljenjem podatkov (GDPR).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Barve za starejše: besedilo z AAA kontrastom (vsaj 7 : 1), topla bela podlaga za manj bleščanja,
+     temna nasičena modra (svetli modri odtenki starejšim zbledijo), pomen nikoli samo z barvo */
+  --primary:#1A4B8C; --primary-container:#DCE6F7; --on-primary-container:#0A2545;
+  --surface:#FBFAF7; --surface-c:#F1EFEA; --surface-ch:#E6E3DC; --on-surface:#141414; --on-surface-v:#3A3A3A;
+  --outline:#5E5E5E; --outline-v:#BDBAB2;
+  --red:#A1180F; --red-c:#FBE3E0; --on-red-c:#4A0B06;
+  --yellow:#6B4E00; --yellow-c:#FFE9A8; --green:#14592A; --green-c:#D3EED9;
+  --shadow:0 1px 3px rgba(0,0,0,.15),0 1px 2px rgba(0,0,0,.1);
+  --font:'Roboto',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:var(--font);background:#E6E8EE;color:var(--on-surface);display:flex;align-items:center;justify-content:center;gap:40px;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+svg{display:block;flex:none}
+:focus-visible{outline:3px solid #1A4B8C;outline-offset:2px}
+
+/* Stranska plošča (angleško, za ocenjevalce) */
+.panel{width:380px;max-height:94vh;overflow:auto;background:#fff;border-radius:20px;padding:24px;box-shadow:0 2px 12px rgba(0,0,0,.08);font-size:15px;line-height:1.5}
+.panel h1{font-size:22px;margin:0 0 4px}
+.panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--on-surface-v);margin:18px 0 6px}
+.panel p{margin:6px 0}
+.task{background:var(--primary-container);color:var(--on-primary-container);border-radius:14px;padding:12px 14px;font-size:16px}
+.seg{display:flex;flex-direction:column;gap:8px}
+.seg label{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--outline-v);border-radius:12px;padding:10px 12px;cursor:pointer}
+.seg input{margin-top:4px;accent-color:var(--primary);width:18px;height:18px}
+.seg label:has(input:checked){border-color:var(--primary);background:#F2F5FD}
+.restart{margin-top:14px;width:100%;height:48px;border-radius:24px;border:1.5px solid var(--outline);background:#fff;font-weight:500}
+.panel details{margin-top:14px;border-top:1px solid var(--outline-v);padding-top:10px}
+.panel summary{cursor:pointer;font-weight:500;min-height:32px}
+.flow{list-style:none;padding:0;margin:8px 0 0;font-size:13.5px}
+.flow li{padding:4px 8px 4px 28px;border-radius:8px;position:relative;color:var(--on-surface-v)}
+.flow li::before{content:"";position:absolute;left:9px;top:10px;width:10px;height:10px;border-radius:50%;border:2px solid var(--outline-v)}
+.flow li.d::before{border-radius:2px;transform:rotate(45deg);width:9px;height:9px}
+.flow li.seen{color:var(--on-surface)}
+.flow li.seen::before{background:var(--primary);border-color:var(--primary)}
+.flow li.now{background:var(--primary-container);color:var(--on-primary-container);font-weight:500}
+.flow li.no{color:var(--red)}
+.small{font-size:16px;color:var(--on-surface-v)}
+
+/* Telefon */
+.device{position:relative;width:412px;height:892px;border-radius:44px;background:#111;padding:10px;box-shadow:0 30px 60px rgba(20,30,60,.28);transform-origin:center;flex:none}
+.screen{--t:1;position:relative;width:100%;height:100%;border-radius:36px;overflow:hidden;background:var(--surface);display:flex;flex-direction:column;font-size:calc(18px*var(--t));line-height:1.45}
+.statusbar{height:36px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 22px 0 26px;font-size:14px;font-weight:500;z-index:30;position:relative}
+.statusbar .icons{display:flex;gap:6px;align-items:center}
+.statusbar svg{width:16px;height:16px}
+.share-dot{display:none;background:#D93025;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-right:6px}
+.sharing .share-dot{display:inline-block}
+.call-dot{display:none;border:0;background:#14592A;color:#fff;border-radius:10px;padding:1px 10px;font-size:12px;font-weight:500;margin-right:6px;font-family:inherit}
+.incall .call-dot{display:inline-block}
+.call .end[data-act=dial113] svg{transform:none}
+.camera{position:absolute;top:12px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#111;z-index:31}
+.view{flex:1;position:relative;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.navbar{height:48px;flex:none;display:flex;justify-content:space-around;align-items:center;z-index:30}
+.navbar button{width:72px;height:44px;border:0;background:none;display:grid;place-items:center;border-radius:22px;color:var(--on-surface-v)}
+.navbar button:active{background:rgba(0,0,0,.08)}
+.navbar svg{width:22px;height:22px}
+.dark .statusbar,.dark .navbar,.dark .navbar button{color:#fff}
+
+/* Sistemski zasloni */
+.lock{flex:1;display:flex;flex-direction:column;color:#fff;padding:28px 16px 12px}
+.lock .time{font-size:88px;text-align:center;line-height:1;margin-top:28px;letter-spacing:-2px}
+.lock .date{text-align:center;font-size:18px;opacity:.9;margin-top:10px}
+.notifs{margin-top:34px;display:flex;flex-direction:column;gap:8px}
+.notif{display:flex;gap:12px;text-align:left;width:100%;border:0;border-radius:24px;background:rgba(255,255,255,.96);color:var(--on-surface);padding:14px 16px;box-shadow:var(--shadow);animation:drop .5s ease-out both}
+.notif .ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none}
+.notif .meta{display:block;font-size:15px;color:var(--on-surface-v)}
+.notif .t{display:block;font-weight:700;font-size:calc(17px*var(--t));line-height:1.3}
+.notif .b{display:block;font-size:calc(16px*var(--t));line-height:1.35;margin-top:2px}
+.notif .act{display:inline-block;margin-top:8px;font-weight:500;color:var(--primary);font-size:calc(16px*var(--t))}
+.notif.alert{border-left:6px solid var(--red)}
+.nbtns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.nbtn{border:0;border-radius:20px;min-height:44px;padding:0 16px;font-weight:500;font-size:calc(16px*var(--t));background:var(--primary-container);color:var(--on-primary-container)}
+.nbtn.plain{background:var(--surface-ch);color:var(--on-surface)}
+.notif{touch-action:pan-y;transition:transform .15s}
+.noanim .notif{animation:none}
+.swipe-hint{font-size:15px;text-align:center;opacity:.85;margin-top:4px}
+.shade{position:absolute;inset:0;z-index:45;background:rgba(20,24,32,.55);animation:fade .2s both}
+.shade .pane{background:#E9ECF2;border-radius:0 0 28px 28px;padding:12px 12px 16px;display:flex;flex-direction:column;gap:10px;animation:down .25s ease-out both}
+@keyframes down{from{transform:translateY(-40px);opacity:0}to{transform:none;opacity:1}}
+.shade .pane h2{font-size:15px;font-weight:500;margin:4px 6px;color:var(--on-surface-v)}
+.shade .notif{animation:none}
+.shade .close{align-self:center;width:48px;height:6px;border-radius:3px;background:var(--outline);border:0;margin-top:4px}
+.shade-demo{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--surface-c);border-radius:16px;padding:14px;color:var(--on-surface-v)}
+.shade-demo .handlebar{width:120px;height:10px;border-radius:5px;background:#D93025}
+#statusbar{cursor:pointer;touch-action:none}
+.headsup{position:absolute;left:8px;right:8px;top:6px;z-index:38}
+.headsup .notif{box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.headsup.low{top:auto;bottom:76px}
+@keyframes drop{from{opacity:0;transform:translateY(-24px)}to{opacity:1;transform:none}}
+.unlock{margin-top:auto;align-self:center;border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:24px;padding:12px 22px;font-size:16px;display:flex;gap:8px;align-items:center}
+.unlock svg{width:20px;height:20px}
+.launcher{flex:1;display:flex;flex-direction:column;color:#fff;padding:24px 20px}
+.launcher .clock{font-size:56px;line-height:1}
+.apps{margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:24px}
+.app-ic{border:0;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:15px}
+.app-ic .sq{width:68px;height:68px;border-radius:22px;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.app-ic .sq svg{width:36px;height:36px}
+.recents{flex:1;display:flex;flex-direction:column;gap:16px;padding:24px;overflow:auto;color:#fff}
+.rec-card{border:0;background:#fff;color:var(--on-surface);border-radius:20px;padding:16px;display:flex;align-items:center;gap:14px;text-align:left;font-size:18px}
+.rec-card .sq{width:44px;height:44px;border-radius:14px;display:grid;place-items:center}
+.rec-card .sq svg{width:26px;height:26px}
+
+/* Sporočila */
+.topbar{height:64px;flex:none;display:flex;align-items:center;gap:6px;padding:0 6px 0 4px;background:var(--surface)}
+.topbar h1{font-size:22px;font-weight:400;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon-btn{width:56px;height:56px;border:0;background:none;border-radius:24px;display:grid;place-items:center;color:var(--on-surface);flex:none}
+.icon-btn:active{background:rgba(0,0,0,.08)}
+.icon-btn svg{width:28px;height:28px}
+.aa{display:flex;align-items:center;white-space:nowrap;height:48px;font-weight:700;font-size:19px;width:auto;padding:0 14px;border:1.5px solid var(--outline-v)}
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;min-height:0}
+.thread-row{display:flex;gap:14px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:12px 16px;min-height:76px}
+.thread-row:active{background:rgba(0,0,0,.05)}
+.avatar{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:500;font-size:20px;flex:none}
+.thread-row .nm{display:block;font-size:calc(18px*var(--t))}
+.thread-row .pv{display:block;font-size:calc(16px*var(--t));color:var(--on-surface-v);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+.thread-row.unread .nm,.thread-row.unread .pv{font-weight:700;color:var(--on-surface)}
+.thread-row .tm{margin-left:auto;font-size:15px;color:var(--on-surface-v);align-self:flex-start;margin-top:6px}
+.bubbles{padding:16px;display:flex;flex-direction:column;gap:8px}
+.daylabel{text-align:center;font-size:15px;color:var(--on-surface-v);margin:6px 0}
+.bubble{max-width:84%;background:var(--surface-ch);border-radius:22px 22px 22px 6px;padding:12px 16px;font-size:calc(19px*var(--t));line-height:1.4}
+.bubble.me{align-self:flex-end;background:var(--primary-container);border-radius:22px 22px 6px 22px}
+.bubble a{color:var(--primary);text-decoration:underline}
+.btime{font-size:15px;color:var(--on-surface-v);padding-left:6px}
+.rb-chip.ok{background:var(--green-c);color:#072812}
+.actionbar{flex:none;padding:12px 16px 14px;background:var(--surface);border-top:1px solid var(--outline-v);box-shadow:0 -4px 12px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:8px}
+.actionbar .ask-q{margin:0;font-size:calc(19px*var(--t))}
+.actionbar .btn{min-height:52px}
+.switch{display:flex;gap:14px;align-items:center;width:100%;border:0;background:var(--surface-c);border-radius:16px;padding:14px 16px;text-align:left;font-size:calc(18px*var(--t));min-height:72px}
+.stepcard{background:var(--surface-c);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.stepcard h3{margin:0;font-size:calc(20px*var(--t));display:flex;gap:10px;align-items:center}
+.stepcard h3 .n{background:var(--primary)}
+.band{display:flex;gap:12px;align-items:flex-start;border-radius:16px;padding:14px 16px}
+.band b{display:block;font-size:calc(19px*var(--t))}
+.rb-chip{display:flex;gap:10px;align-items:center;width:100%;border:0;text-align:left;background:var(--red-c);color:var(--on-red-c);border-radius:16px;padding:12px 14px;margin-top:4px;font-size:calc(17px*var(--t))}
+.rb-chip svg{width:26px;height:26px}
+.rb-chip b{display:block}
+.compose{flex:none;display:flex;gap:8px;align-items:center;padding:8px 12px}
+.compose .fld{flex:1;height:52px;border-radius:26px;background:var(--surface-ch);display:flex;align-items:center;padding:0 18px;color:var(--on-surface-v);font-size:17px}
+.reading{position:absolute;left:0;right:0;margin:0 auto;width:max-content;bottom:84px;background:#2F3036;color:#fff;border-radius:20px;padding:10px 16px;font-size:16px;display:flex;gap:10px;align-items:center;white-space:nowrap;z-index:12;animation:drop .3s both}
+.btn.check-fab{position:absolute;left:16px;right:16px;width:auto;bottom:84px;z-index:12;box-shadow:0 6px 18px rgba(0,0,0,.3);animation:drop .3s both}
+.reading .spinner{width:20px;height:20px;border-width:3px}
+
+/* Ribolovec */
+.rb-top{height:64px;flex:none;display:flex;align-items:center;gap:4px;padding:0 8px 0 4px;background:var(--surface)}
+.rb-top.home{padding-left:16px;gap:10px}
+.rb-top h1{font-size:22px;font-weight:400;margin:0;flex:1}
+.rb-top .logo{width:36px;height:24px}
+.call-banner{display:flex;gap:10px;align-items:center;width:100%;border:0;background:#14592A;color:#fff;padding:10px 16px;font-size:16px;text-align:left;flex:none}
+.share-banner{display:flex;align-items:center;gap:10px;background:#D93025;color:#fff;padding:8px 8px 8px 16px;font-size:16px;font-weight:500;flex:none}
+.share-banner span{flex:1}
+.share-banner button{border:0;background:#fff;color:#B3261E;border-radius:20px;height:40px;padding:0 16px;font-weight:700;font-size:15px}
+.pad{padding:8px 16px 24px;display:flex;flex-direction:column;gap:16px}
+.h-screen{font-size:calc(28px*var(--t));line-height:1.2;font-weight:400;margin:6px 0 0}
+.lead{font-size:calc(18px*var(--t));margin:0;color:var(--on-surface-v)}
+.card{background:var(--surface-c);border-radius:16px;padding:16px}
+.card.out{background:var(--surface);border:1px solid var(--outline-v)}
+.card h2{font-size:calc(18px*var(--t));font-weight:500;margin:0 0 6px}
+.card p{margin:0}
+.row{display:flex;gap:14px;align-items:center}
+.grow{flex:1}
+.status-ok{background:var(--green-c);color:#072812}
+.status-off{background:var(--yellow-c);color:#261A00}
+.status-alert{background:var(--red-c);color:var(--on-red-c);border:0;width:100%;text-align:left;display:flex;gap:14px;align-items:center;border-radius:16px;padding:16px}
+.circle{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none}
+.circle svg{width:26px;height:26px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;border-radius:28px;border:0;font-size:calc(18px*var(--t));font-weight:500;padding:12px 24px;text-align:center;line-height:1.25}
+.btn svg{width:24px;height:24px}
+.btn-filled{background:var(--primary);color:#fff}
+.quiz-btn{box-shadow:0 2px 6px rgba(0,0,0,.25);touch-action:manipulation}
+.quiz-btn:active{filter:brightness(.85);transform:scale(.98)}
+.btn-filled:active{background:#123A6E}
+.btn-tonal{background:var(--primary-container);color:var(--on-primary-container)}
+.btn-out{background:transparent;border:1.5px solid var(--outline);color:var(--primary)}
+.btn-red{background:var(--red);color:#fff}
+.btn-text{background:none;color:var(--primary);min-height:48px}
+.btn-big{min-height:72px;font-size:calc(20px*var(--t));border-radius:36px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.list{display:flex;flex-direction:column;background:var(--surface-c);border-radius:16px;overflow:hidden}
+.list-item{display:flex;gap:14px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:14px 16px;min-height:72px;font-size:calc(18px*var(--t))}
+.list-item+.list-item{border-top:1px solid var(--outline-v)}
+.list-item:active{background:rgba(0,0,0,.05)}
+.sub{display:block;font-size:calc(16px*var(--t));color:var(--on-surface-v)}
+.chev{width:24px;height:24px;color:var(--on-surface-v)}
+.section{font-size:calc(16px*var(--t));font-weight:500;color:var(--primary);margin:8px 4px -4px}
+
+/* Spodnja navigacija */
+.bnav{height:84px;flex:none;display:flex;background:var(--surface-c)}
+.bnav button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:15px;font-weight:500;color:var(--on-surface-v);min-width:0}
+.bnav .ind{width:60px;height:32px;border-radius:16px;display:grid;place-items:center;position:relative}
+.bnav .ind svg{width:26px;height:26px}
+.bnav button.on{color:var(--on-surface)}
+.bnav button.on .ind{background:var(--primary-container);color:var(--on-primary-container)}
+.badge-dot::after{content:"";position:absolute;top:2px;right:12px;width:10px;height:10px;border-radius:50%;background:var(--red)}
+
+/* Ocena 1–10 */
+.risk{border-radius:24px;padding:20px;color:#fff;background:var(--red)}
+.risk.low{background:var(--green-c);color:#072812}.risk.low .circle{background:var(--green)!important;color:#fff}.risk.low .scale span{background:rgba(0,0,0,.12)}.risk.low .scale span.on{background:var(--green)}
+.risk .top{display:flex;align-items:center;gap:16px}
+.risk .num{font-size:56px;font-weight:700;line-height:1}
+.risk .num small{font-size:24px;font-weight:500;opacity:.9}
+.risk .word{font-size:calc(24px*var(--t));font-weight:500;line-height:1.2}
+.scale{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:16px}
+.scale span{height:14px;border-radius:4px;background:rgba(255,255,255,.3)}
+.scale span.on{background:#fff}
+.scale-l{display:flex;justify-content:space-between;font-size:16px;font-weight:500;margin-top:6px}
+.quote{background:var(--surface);border-radius:12px;padding:12px 14px;font-size:calc(18px*var(--t));margin-top:8px;border:1px solid var(--outline-v)}
+mark{background:#FFE08A;color:inherit;border-radius:3px;padding:0 2px;text-decoration:underline 2px var(--red);text-underline-offset:4px}
+.reasons{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:12px}
+.reasons li{display:flex;gap:12px}
+.n{width:30px;height:30px;border-radius:50%;background:var(--on-surface);color:#fff;font-size:16px;font-weight:700;display:grid;place-items:center;flex:none;margin-top:1px}
+.steps{margin:8px 0 0;padding-left:0;list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:10px}
+.steps li{counter-increment:s;display:flex;gap:12px}
+.steps li::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--primary);color:#fff;font-size:16px;font-weight:700;display:grid;place-items:center;flex:none;margin-top:1px}
+.ask-q{font-size:calc(22px*var(--t));font-weight:500;margin:8px 0 0}
+.ai-note{font-size:calc(15px*var(--t));color:var(--on-surface-v);margin:0;display:flex;gap:8px}
+.ai-note svg{width:20px;height:20px;margin-top:2px}
+.contact{display:flex;gap:14px;align-items:center}
+.contact .avatar{width:56px;height:56px;font-size:22px}
+.contact .nm{display:block;font-size:calc(20px*var(--t));font-weight:500}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 28px;gap:12px;color:var(--on-surface-v)}
+.empty h2{color:var(--on-surface);font-size:calc(22px*var(--t));font-weight:500;margin:0}
+.empty p{margin:0}
+.hist{display:flex;gap:14px;align-items:center;width:100%;border:0;background:var(--surface-c);border-radius:16px;padding:14px 16px;text-align:left;font-size:calc(18px*var(--t))}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:700;border-radius:8px;padding:4px 10px;background:var(--red);color:#fff}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:14px}
+.spinner{width:64px;height:64px;border-radius:50%;border:6px solid var(--primary-container);border-top-color:var(--primary);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.big-ic{width:96px;height:96px;border-radius:50%;display:grid;place-items:center}
+.big-ic svg{width:52px;height:52px}
+.error-box{background:var(--red-c);color:var(--on-red-c);border-radius:16px;padding:16px;display:flex;gap:12px;align-items:flex-start}
+.error-box svg{width:28px;height:28px;flex:none;color:var(--red)}
+.error-box b{display:block;font-size:calc(19px*var(--t))}
+.error-box span span{display:block;margin-top:4px}
+.warn-box{background:var(--yellow-c);color:#261A00;border-radius:16px;padding:16px;display:flex;gap:12px}
+.warn-box svg{width:28px;height:28px;flex:none}
+.info-box{background:var(--primary-container);color:var(--on-primary-container);border-radius:16px;padding:14px 16px;display:flex;gap:12px;font-size:calc(17px*var(--t))}
+.info-box svg{width:24px;height:24px;flex:none;margin-top:2px}
+
+/* Klic */
+.call{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;color:#fff;padding:36px 24px 20px;text-align:center}
+.call>*{flex:none}
+.call .avatar{width:112px;height:112px;font-size:44px;margin-top:20px}
+.call .who{font-size:32px;margin-top:20px}
+.call .rel{font-size:18px;opacity:.85}
+.call .st{font-size:20px;margin-top:12px;min-height:30px}
+.call .end{margin-top:auto;width:76px;height:76px;border-radius:50%;border:0;background:#D93025;color:#fff;display:grid;place-items:center}
+.call .end svg{width:34px;height:34px;transform:rotate(135deg)}
+.call .endl{font-size:16px;margin-top:8px;opacity:.9}
+.dots::after{content:"";animation:dots 1.5s steps(4) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.caption{width:100%;margin-top:16px;display:flex;flex-direction:column;gap:10px;text-align:left;overflow:auto;flex:1 1 auto;min-height:0}
+.cap{background:rgba(255,255,255,.12);border-radius:16px;padding:12px 14px;font-size:calc(18px*var(--t));animation:drop .4s ease-out both}
+.cap b{display:block;font-size:15px;opacity:.9;font-weight:500}
+.cap.me{background:rgba(216,226,255,.22)}
+.call-q{flex:none;width:100%;background:#fff;color:var(--on-surface);border-radius:20px;padding:16px;margin-top:12px;display:flex;flex-direction:column;gap:10px;animation:drop .4s ease-out both}
+.call-q p{margin:0;font-size:calc(17px*var(--t))}
+.call-q .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* Dialogi in spodnji list */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:24px;z-index:40;animation:fade .2s both}
+.scrim.bottom{align-items:flex-end;padding:0}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.dialog{background:#ECEEF4;border-radius:28px;padding:24px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:14px}
+.dialog .dic{align-self:center;width:28px;height:28px;color:var(--primary)}
+.dialog h2{font-size:22px;font-weight:400;margin:0;text-align:center;line-height:1.3}
+.dialog p{margin:0;font-size:16px;color:var(--on-surface-v)}
+.acts{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.sheet{background:#ECEEF4;border-radius:28px 28px 0 0;padding:12px 20px 24px;width:100%;display:flex;flex-direction:column;gap:14px;animation:up .25s ease-out both}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.handle{width:32px;height:4px;border-radius:2px;background:var(--outline);margin:0 auto 4px}
+.sheet h2{font-size:22px;font-weight:400;margin:0}
+.sheet .lbl{font-size:16px;font-weight:500;margin:0 0 6px}
+.segbtns{display:grid;grid-template-columns:repeat(3,1fr);border:1.5px solid var(--outline);border-radius:24px;overflow:hidden}
+.segbtns.two{grid-template-columns:1fr 1fr}
+.segbtns button{min-height:52px;border:0;background:none;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:500}
+.segbtns button+button{border-left:1.5px solid var(--outline)}
+.segbtns button.on{background:var(--primary-container);color:var(--on-primary-container)}
+.segbtns svg{width:18px;height:18px}
+.preview{background:#fff;border-radius:16px;padding:12px 14px;font-size:calc(18px*var(--t))}
+.snackbar{position:absolute;left:12px;right:12px;bottom:96px;background:#2F3036;color:#F1F0F7;border-radius:8px;padding:14px 16px;font-size:16px;display:flex;align-items:center;gap:10px;z-index:35;animation:drop .3s both;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.snackbar svg{width:22px;height:22px;color:#8FD6A0}
+.toggle{width:52px;height:32px;border-radius:16px;background:var(--surface-ch);border:2px solid var(--outline);position:relative;flex:none}
+.toggle::after{content:"";position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:var(--outline)}
+.toggle.on{background:var(--primary);border-color:var(--primary)}
+.toggle.on::after{left:22px;width:24px;height:24px;top:2px;background:#fff}
+
+/* Učenje */
+.fish{display:block;width:100%;height:auto}
+.fish-tile{display:block;background:var(--primary-container);border-radius:16px;padding:4px 6px;flex:none}
+.fish-tile.dim{background:var(--surface-ch)}
+.locked{filter:grayscale(1);opacity:.4}
+.catch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.catch .fish-tile{padding:6px}
+.catch figure{margin:0;text-align:center;font-size:calc(15px*var(--t))}
+.lesson-row .fish-tile{width:84px}
+.meter{height:12px;border-radius:6px;background:var(--surface-ch);overflow:hidden}
+.meter span{display:block;height:100%;background:var(--primary);border-radius:6px}
+.pill2{display:inline-block;font-size:calc(15px*var(--t));font-weight:500;border-radius:8px;padding:2px 8px;margin-top:4px;background:var(--green-c);color:#072812}
+.pill2.lock{background:var(--surface-ch);color:var(--on-surface-v)}
+.msgcard{background:var(--surface-ch);border-radius:22px 22px 22px 6px;padding:14px 16px;font-size:calc(19px*var(--t))}
+.msgcard .from{display:block;font-size:calc(16px*var(--t));color:var(--on-surface-v);margin-bottom:4px}
+.progress{display:flex;gap:6px}
+.progress span{flex:1;height:8px;border-radius:4px;background:var(--surface-ch)}
+.progress span.on{background:var(--primary)}
+.fb{border-radius:16px;padding:16px}
+.fb.ok{background:var(--green-c);color:#072812}
+.fb.no{background:var(--yellow-c);color:#261A00}
+.fb b{display:block;font-size:calc(20px*var(--t));margin-bottom:4px}
+.bigfish{width:220px;max-width:70%}
+.signs{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-direction:column;gap:10px}
+.signs li{display:flex;gap:10px}
+.signs svg{width:24px;height:24px;color:var(--red);margin-top:1px}
+.signs.ok svg{color:var(--green)}
+@media (prefers-reduced-motion:no-preference){.swim{animation:swim 2.4s ease-in-out infinite}@keyframes swim{50%{transform:translateX(10px) rotate(-3deg)}}}
+
+/* Mobilni pogled */
+.task-fab{display:none}
+.task-sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;display:none;align-items:flex-end}
+.task-sheet.open{display:flex}
+.task-sheet .in{background:#fff;border-radius:28px 28px 0 0;padding:24px 20px 28px;max-height:90vh;overflow:auto;width:100%;font-size:17px;line-height:1.5}
+.task-sheet h2{margin:0 0 8px;font-size:22px}
+@media (max-width:900px){
+  body{gap:0;background:var(--surface);display:block}
+  .panel{display:none}
+  .device{width:100vw;height:100vh;height:100dvh;border-radius:0;padding:0;box-shadow:none;transform:none!important;margin:0!important}
+  .screen{border-radius:0}
+  .camera{display:none}
+  .task-fab{display:block;position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:90;border:0;background:rgba(0,0,0,.65);color:#fff;border-radius:14px;padding:4px 12px;font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* ===== Design system v2: body 17, titles 28, spacing 16, one button style, cards 16 + one shadow, Lucide icons ===== */
+:root{--card-shadow:0 2px 8px rgba(20,20,20,.12)}
+.screen{font-size:calc(17px*var(--t))}
+/* typography: two sizes in the app */
+.lead,.small,.sub,.section,.card h2,.list-item,.switch,.hist,.quote,.ai-note,.info-box,.error-box b,.actionbar .ask-q,.ask-q,
+.stepcard h3,.band b,.rb-chip,.preview,.catch figure,.pill2,.msgcard,.msgcard .from,.fb b,.contact .nm,.call-q p,.empty p,.reasons,.steps,.status-alert{font-size:calc(17px*var(--t))}
+.card h2,.stepcard h3,.error-box b,.band b,.fb b,.contact .nm,.actionbar .ask-q,.ask-q{font-weight:600}
+.h-screen,.rb-top h1,.empty h2,.sheet h2,.risk .word{font-size:calc(28px*var(--t));line-height:1.2;font-weight:600}
+.rb-top h1{font-size:28px}
+.bnav button{font-size:17px}
+.steps li::before,.n{font-size:17px}
+/* spacing 16 */
+.pad,.stack,.actionbar,.stepcard,.empty,.sheet{gap:16px}
+.row,.contact,.reasons li,.steps li,.hist,.list-item,.switch,.status-alert,.info-box,.error-box{gap:16px}
+.steps,.reasons{gap:16px}
+.card,.stepcard,.hist,.switch,.status-alert,.info-box,.error-box,.fb,.risk,.list-item{padding:16px}
+.actionbar{padding:16px;box-shadow:none}
+/* one button style: 48 high, full width */
+.btn,.btn-filled,.btn-tonal,.btn-out,.btn-red,.btn-text,.btn-big,.quiz-btn{display:flex!important;width:100%!important;min-height:48px!important;height:auto;
+  border-radius:24px!important;border:0!important;background:var(--primary)!important;color:#fff!important;box-shadow:none!important;
+  font-size:calc(17px*var(--t))!important;font-weight:600;padding:12px 16px!important;gap:8px;filter:none}
+.btn:active{background:#123A6E!important}
+.btn svg{width:20px;height:20px}
+.actionbar .btn{min-height:48px}
+/* cards: 16 corners, one shadow */
+.card,.list,.stepcard,.hist,.switch,.status-alert,.risk,.info-box,.error-box,.fb,.quote{border-radius:16px!important}
+.card,.list,.stepcard,.hist,.switch,.status-alert,.risk,.fb{box-shadow:var(--card-shadow);border:0}
+.card.out{border:0}
+.card:not([style*="background"]):not(.status-ok):not(.status-off),.list,.stepcard,.hist,.switch{background:#fff}
+/* links for secondary choices */
+.link{background:none;border:0;padding:12px 4px;min-height:48px;color:var(--primary);font-weight:600;text-decoration:underline;text-underline-offset:3px;font-size:calc(17px*var(--t));align-self:center}
+details.card summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px;cursor:pointer;font-weight:600}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary svg{width:24px;height:24px;transition:transform .2s}
+details.card[open] summary svg{transform:rotate(180deg)}
+details.card .inner{display:flex;flex-direction:column;gap:16px;margin-top:8px}
+
+/* Skrbnik */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+.stats div{background:var(--surface-c);border-radius:16px;padding:12px 16px}
+.stats b{display:block;font-size:calc(28px*var(--t));line-height:1.1}
+.stats span{color:var(--on-surface-v)}
+.tl{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:16px}
+.tl li{display:flex;gap:16px}.tl b{width:44px;flex:none;color:var(--primary)}
+.check{display:flex;align-items:center;gap:12px;min-height:48px;border:0;background:none;padding:0;font-weight:600;color:var(--on-surface);font-size:calc(17px*var(--t))}
+.check .box{width:28px;height:28px;border-radius:8px;border:2px solid var(--outline);display:grid;place-items:center}
+.check.on .box{background:var(--green);border-color:var(--green);color:#fff}.check .box svg{width:20px;height:20px}
+.notif .ic svg{display:block}
+.say{background:#fff;border-left:4px solid var(--primary);border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+.say p{margin:0}.say b{color:var(--primary)}
+.how{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+.btn[disabled]{background:var(--surface-ch)!important;color:var(--on-surface-v)!important;cursor:not-allowed}
+.list-item[disabled]{cursor:not-allowed}
+.nbtn[disabled]{background:var(--surface-ch);color:var(--on-surface-v);cursor:not-allowed}
+.stepcard p{margin:0}
+.spinner{border-radius:50%;border:6px solid var(--primary-container);border-top-color:var(--primary);animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.fld{display:flex;flex-direction:column;gap:8px;font-weight:600}
+.fld input{font:inherit;font-weight:400;min-height:48px;border-radius:12px;border:1.5px solid var(--outline);padding:10px 14px;background:#fff}
+.fld input:focus{outline:3px solid var(--primary);outline-offset:1px}
+</style>
+</head>
+<body>
+
+<aside class="panel" aria-label="Prototype instructions">
+  <h1>Ribolovec Skrbnik · Luka's app</h1>
+  <p class="small">Group 4 · Interactive Technology Design · Android · guardian app</p>
+  <p class="task" style="margin-top:10px"><b>Second prototype: the trusted contact</b><br><a href="index_update.html" style="color:inherit">Open Marija's app →</a></p>
+
+  <h2>Who uses it</h2>
+  <p>Luka is Marija's grandson. He installed Ribolovec for her and is her trusted contact. His app shows him only what Marija agreed to share (GDPR consent in her app) and nudges him to let her handle things herself. He is alerted at once only when she says she entered bank details or sent money.</p>
+
+  <h2>Task for the tester (read aloud in Slovene)</h2>
+  <div class="task" id="taskText"></div>
+
+  <h2>Scenario</h2>
+  <div class="seg">
+    <label><input type="radio" name="sc" value="S"> <span><b>Setup · first start</b><br><span class="small">Luka installs the app, adds Marija and her bank, and waits for her consent.</span></span></label>
+    <label><input type="radio" name="sc" value="A" checked> <span><b>A · Marija handled it</b><br><span class="small">She got a 9/10 scam, could not reach Luka, called the volunteer and reported it.</span></span></label>
+    <label><input type="radio" name="sc" value="B"> <span><b>B · Marija entered card details</b><br><span class="small">She told the volunteer she entered her card details. The volunteer stays on the call while she calls her bank; Luka is told to wait, then call her.</span></span></label>
+  </div>
+  <button class="restart" id="restart">Start again</button>
+
+  <h2>Path</h2>
+  <ol class="flow" id="flow"></ol>
+
+  <h2>Design rules</h2>
+  <p class="small">Only data Marija consented to; no message content unless she sends it; data kept 30 days. Non-urgent alerts suggest praise instead of checking up. Urgent alerts give clear steps and say how to talk to her without blame.</p>
+</aside>
+
+<div class="device" id="device">
+  <div class="screen" id="screen">
+    <div class="camera"></div>
+    <div class="statusbar" id="statusbar"><span id="clock">9:53</span><span class="icons" id="sysicons"></span></div>
+    <div class="view" id="view"></div>
+    <nav class="navbar" id="navbar" aria-label="Sistemska navigacija">
+      <button data-sys="recents" aria-label="Nedavne aplikacije"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
+      <button data-sys="home" aria-label="Začetni zaslon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7.5"/></svg></button>
+      <button data-sys="back" aria-label="Nazaj"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M17 4.5v15L5.5 12z"/></svg></button>
+    </nav>
+  </div>
+</div>
+
+<button class="task-fab" id="taskFab">Naloga</button>
+<div class="task-sheet" id="taskSheet" role="dialog" aria-modal="true" aria-labelledby="ts-h">
+  <div class="in">
+    <h2 id="ts-h">Pozdravljeni!</h2>
+    <p>Predstavljajte si, da ste <b>Luka</b>, Marijin vnuk. Babici ste namestili Ribolovca in ste njena zaupna oseba.</p>
+    <div class="task" id="taskText2" style="margin:12px 0"></div>
+    <button class="btn" id="taskGo">Začnite</button>
+  </div>
+</div>
+
+<script>
+(()=>{
+const I={
+  bank:'<path d="M10 18v-7" /> <path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z" /> <path d="M14 18v-7" /> <path d="M18 18v-7" /> <path d="M3 22h18" /> <path d="M6 18v-7" />',
+  back:'<path d="m12 19-7-7 7-7" /> <path d="M19 12H5" />',
+  chev:'<path d="m9 18 6-6-6-6" />',
+  close:'<path d="M18 6 6 18" /> <path d="m6 6 12 12" />',
+  home:'<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />',
+  list:'<path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" />',
+  help:'<circle cx="12" cy="12" r="10" /> <path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5" /> <path d="M12 17h.01" />',
+  book:'<path d="M12 5v16" /> <path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" />',
+  phone:'<path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384" />',
+  msg:'<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" />',
+  warn:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" />',
+  stop:'<circle cx="12" cy="12" r="10" /> <path d="m15 9-6 6" /> <path d="m9 9 6 6" />',
+  check:'<circle cx="12" cy="12" r="10" /> <path d="m16 9-5.5 5.5L8 12" />',
+  tick:'<path d="M20 6 9 17l-5-5" />',
+  shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" />',
+  share:'<path d="M13 3H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3" /> <path d="M8 21h8" /> <path d="M12 17v4" /> <path d="m17 8 5-5" /> <path d="M17 3h5v5" />',
+  person:'<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" />',
+  people:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <path d="M16 3.128a4 4 0 0 1 0 7.744" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <circle cx="9" cy="7" r="4" />',
+  flag:'<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" />',
+  trash:'<path d="M10 11v6" /> <path d="M14 11v6" /> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /> <path d="M3 6h18" /> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />',
+  lock:'<rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 10 0v4" />',
+  info:'<circle cx="12" cy="12" r="10" /> <path d="M12 16v-4" /> <path d="M12 8h.01" />',
+  wifi:'<path d="M12 20h.01" /> <path d="M2 8.82a15 15 0 0 1 20 0" /> <path d="M5 12.859a10 10 0 0 1 14 0" /> <path d="M8.5 16.429a5 5 0 0 1 7 0" />',
+  nowifi:'<path d="M12 20h.01" /> <path d="M8.5 16.429a5 5 0 0 1 7 0" /> <path d="M5 12.859a10 10 0 0 1 5.17-2.69" /> <path d="M19 12.859a10 10 0 0 0-2.007-1.523" /> <path d="M2 8.82a15 15 0 0 1 4.177-2.643" /> <path d="M22 8.82a15 15 0 0 0-11.288-3.764" /> <path d="m2 2 20 20" />',
+  signal:'<path d="M2 20h.01" /> <path d="M7 20v-4" /> <path d="M12 20v-8" /> <path d="M17 20V8" /> <path d="M22 4v16" />',
+  batt:'<path d="M10 10v4" /> <path d="M14 10v4" /> <path d="M22 14v-4" /> <path d="M6 10v4" /> <rect x="2" y="6" width="16" height="12" rx="2" />',
+  swipe:'<path d="m5 12 7-7 7 7" /> <path d="M12 19V5" />',
+  send:'<path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" /> <path d="M20.7 3.3 9.34 14.66" />',
+  block:'<circle cx="12" cy="12" r="10" /> <path d="M4.929 4.929 19.07 19.071" />',
+  zoom:'<circle cx="11" cy="11" r="8" /> <line x1="21" x2="16.65" y1="21" y2="16.65" /> <line x1="11" x2="11" y1="8" y2="14" /> <line x1="8" x2="14" y1="11" y2="11" />',
+  chevdown:'<path d="m6 9 6 6 6-6" />',
+  heart:'<path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" />',
+  bell:'<path d="M10.268 21a2 2 0 0 0 3.464 0" /> <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />',
+  plus:'<path d="M5 12h14" /> <path d="M12 5v14" />',
+  fish:'<path d="M6.5 12c.94-3.46 4.94-6 8.5-6s6.06 2.54 7 6c-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6" /> <path d="M18 12v.5" /> <path d="M16 17.93a9.77 9.77 0 0 1 0-11.86" /> <path d="M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33" /> <path d="M10.46 7.26C10.2 5.88 9.17 4.24 8 3h5.8a2 2 0 0 1 1.98 1.67l.23 1.4" /> <path d="m16.01 17.93-.23 1.4A2 2 0 0 1 13.8 21H9.5a5.96 5.96 0 0 0 1.49-3.98" />'
+};
+const ic=(n,x='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${x}>${I[n]}</svg>`;
+const logo=(c1='#1A4B8C',c2='#0A2545',st='')=>`<svg viewBox="0 0 40 28" aria-hidden="true" ${st}><path d="M6 14C12 4 26 4 34 14 26 24 12 24 6 14z" fill="${c1}"/><path d="M8 14L1 7q2 7 0 14z" fill="${c2}"/><circle cx="28" cy="12" r="2" fill="#fff"/></svg>`;
+const WALL='linear-gradient(170deg,#3B5F8F 0%,#24395D 55%,#172744 100%)';
+
+const TASK={S:'Ravnokar ste si namestili Ribolovec Skrbnik. Dodajte babico Marijo in njeno banko (NLB), da ji boste lahko pomagali.',A:'Na telefon dobite obvestilo Ribolovca o babici Mariji. Poglejte, kaj se je zgodilo, in se odločite, kako se boste odzvali.',
+            B:'Na telefon dobite nujno obvestilo Ribolovca o babici Mariji. Ugotovite, kaj se je zgodilo, in ji pomagajte.'};
+const FLOW={S:[['s1','Luka confirms his phone number (code filled in automatically)'],['s2','Adds Marija: name, relation, phone number'],['s3','Picks her bank; Ribolovec takes the bank\'s number from its checked database'],['s4','Invitation sent; Luka sees nothing until Marija agrees'],['confirm','Marija agrees; home shows no alerts yet']],A:[['notif','Notification: Marija got a 9/10 scam, Ribolovec is helping her'],['missed','Missed call from Marija (9.43)'],['event','Luka opens what happened: timeline, no message content'],['nudge','Calling: the app suggests praise instead of checking up'],['praise','Luka sends praise by SMS'],['privacy','What Luka can and cannot see (GDPR)'],['add','Luka invites another helper; Marija must approve']],
+            B:[['urgent','Urgent notification: Marija entered card details; the volunteer is still on the call with her'],['steps','Call button disabled while she is on the call; steps: call her, police 113, the next days; each says what to tell her'],['talk','How to talk to her without blame'],['finished','The volunteer marks what Marija did (called the bank, card blocked; police and report not yet) and Luka is notified'],['call','Luka calls Marija, with what to say']]};
+const SCREEN_FLOW={sPhone:['s1'],sAdd:['s2'],sBank:['s3'],sInvite:['s4'],lock:['notif','urgent','missed'],event:['event'],urgent:['urgent','steps','talk'],call:['call'],compose:['praise'],privacy:['privacy'],addPerson:['add']};
+
+const BANKS=[['nlb','NLB','01 400 00 01'],['otp','OTP banka','01 400 00 02'],['intesa','Banka Intesa Sanpaolo','01 400 00 03'],['addiko','Addiko Bank','01 400 00 04'],
+  ['sparkasse','Banka Sparkasse','01 400 00 05'],['gb','Gorenjska banka','01 400 00 06'],['dh','Delavska hranilnica','01 400 00 07'],['dbs','Deželna banka Slovenije','01 400 00 08']].map(([id,name,tel])=>({id,name,tel}));
+const bank=()=>BANKS.find(b=>b.id===S.bank)||null;
+let S;
+const fresh=sc=>({sc,bank:sc==='S'?null:'nlb',setup:sc==='S',stack:[{s:sc==='S'?'launcher':'lock'}],tab:'home',dismissed:new Set(),sheet:null,snack:null,sent:false,done:new Set(),seen:new Set(),ack:sc==='S',
+  alerts:{sus:true,urgent:true,week:true},people:[]});
+const cur=()=>S.stack[S.stack.length-1];
+let timers=[];const later=(f,ms)=>timers.push(setTimeout(f,ms));const clear=()=>{timers.forEach(clearTimeout);timers=[]};
+function go(s,p={}){clear();S.sheet=null;S.stack.push({s,...p});render(true)}
+function reset(s,p={}){clear();S.sheet=null;S.stack=[{s,...p}];render(true)}
+function back(){if(S.sheet){S.sheet=null;render();return}if(S.stack.length>1){clear();S.stack.pop();render(true)}else if(cur().s!=='lock'&&cur().s!=='app'){reset('app')}}
+function snack(t){S.snack=t;render();setTimeout(()=>{if(S.snack===t){S.snack=null;render()}},3200)}
+
+const A=()=>S.sc==='A';
+const canCall=()=>S.sc!=='B'||S.phase2;
+const busyNote='Marija je na klicu s prostovoljko. Pokličete jo lahko, ko konča.';
+const T=()=>S.sc==='S'?'18:20':A()?'9:53':S.phase2?'9:55':'9:50';
+const topbar=t=>`<header class="rb-top"><button class="icon-btn" data-act="back" aria-label="Nazaj">${ic('back')}</button><h1>${t}</h1></header>`;
+const notif=(o)=>`<div class="notif ${o.alert?'alert':''}" role="group" aria-label="${o.app}" ${o.go?`data-go="${o.go}"`:''} ${o.act?`data-act="${o.act}"`:''} style="animation-delay:${o.d||'.2s'}">
+  <span class="ic" style="background:${o.bg};color:#fff">${o.icon}</span><span class="grow"><span class="meta">${o.app} · ${o.time}</span><span class="t">${o.t}</span><span class="b">${o.b}</span>
+  ${o.btns?`<span class="nbtns">${o.btns}</span>`:''}</span></div>`;
+const rbIc=logo('#fff','#D8E2FF','style="width:24px;height:17px"');
+
+const V={};
+V.lock=()=>{const n=[];
+  if(!A()&&!S.dismissed.has('u'))n.push(notif({alert:true,app:'Ribolovec Skrbnik',time:'9.49',bg:'var(--red)',icon:ic('warn','style="width:20px;height:20px"'),go:'urgent',
+    t:'Nujno: Marija je vpisala podatke kartice',b:'Povedala je prostovoljki, ki je še z njo na zvezi in ji pomaga poklicati banko. Poglejte, kaj storite vi.',
+    btns:`<button class="nbtn" data-go="urgent">Poglejte korake</button>`}));
+  if(A()&&!S.dismissed.has('r'))n.push(notif({app:'Ribolovec Skrbnik',time:'9.52',bg:'var(--green)',icon:ic('shield','style="width:20px;height:20px"'),go:'event',
+    t:'Marija je ustavila prevaro',b:'Poklicala je prostovoljko in sporočilo prijavila. Ukrepati vam ni treba.',
+    btns:`<button class="nbtn" data-go="event">Poglejte</button><button class="nbtn plain" data-act="dismiss" data-k="r">Zapri</button>`}));
+  if(!S.dismissed.has('m'))n.push(notif({app:'Telefon',time:'9.43',bg:'#1E8E3E',icon:ic('phone','style="width:20px;height:20px"'),act:canCall()?'callM':'',d:'.5s',
+    t:'Zgrešen klic',b:canCall()?'Babi Marija':'Babi Marija · zdaj je na klicu s prostovoljko',btns:`${canCall()?'<button class="nbtn" data-act="callM">Pokličite nazaj</button>':'<button class="nbtn" disabled aria-disabled="true">Na klicu s prostovoljko</button>'}<button class="nbtn plain" data-act="dismiss" data-k="m">Zapri</button>`}));
+  if(!S.dismissed.has('s'))n.push(notif({app:'Ribolovec Skrbnik',time:'9.41',bg:'var(--primary)',icon:rbIc,go:A()?'event':'urgent',d:'.8s',
+    t:'Marija je prejela sumljiv SMS (9/10)',b:'Ribolovec ji je pokazal, kaj storiti. Če bo potrebovala pomoč, vas bo poklicala.',
+    btns:`<button class="nbtn" data-go="${A()?'event':'urgent'}">Poglejte</button><button class="nbtn plain" data-act="dismiss" data-k="s">Zapri</button>`}));
+  return `<div class="lock"><div class="time">${T()}</div><div class="date">ponedeljek, 14. december</div><div class="notifs ${S.lockSeen?'noanim':''}">${n.join('')}</div>
+  <button class="unlock" data-act="unlock">${ic('swipe')} Odklenite</button></div>`};
+
+const shell=(inner)=>{const t=S.tab;const tab=(id,l,i,b)=>`<button class="${t===id?'on':''}" data-tab="${id}" ${t===id?'aria-current="page"':''}><span class="ind ${b?'badge-dot':''}">${ic(i)}</span>${l}</button>`;
+  return `${inner}<nav class="bnav" aria-label="Glavni meni">${tab('home','Domov','home')}${tab('alerts','Obvestila','bell',!S.ack)}${tab('help','Pomoč','help')}</nav>`};
+const head=t=>`<header class="rb-top home">${logo('#1A4B8C','#0A2545','class="logo"')}<h1>${t}</h1></header>`;
+const urgentOpen=()=>S.sc==='B';
+
+V.app=()=>{let b='';
+  if(S.sc==='S'&&S.tab!=='help'){
+    b=S.tab==='home'?`${head('Skrbnik')}<div class="scroll"><div class="pad">
+    <p class="h-screen" style="margin-top:0">Dober dan, Luka</p>
+    <section class="card"><div class="row"><span class="avatar" style="background:#FFD8E4">M</span><span class="grow"><b style="display:block">Babi Marija</b><span class="sub">${S.confirmed?'Potrdila je povezavo · Ribolovec je vklopljen':'Čakamo, da Marija potrdi povezavo'}</span></span></div></section>
+    <section class="card"><h2>Ta teden</h2><p style="margin:0">Še ni bilo sumljivih sporočil. Ko bo Marija prejela sporočilo z oceno 8/10 ali več, vas obvestimo.</p></section>
+    <section class="card"><h2>Marijina banka</h2><p style="margin:0">${bank()?bank().name+'. V nujnem primeru jo Ribolovec z enim pritiskom poveže s pravo številko banke.':'Ni izbrana. Ribolovec jo bo v nujnem primeru vprašal, pri kateri banki je.'}</p></section>
+    <div class="list"><button class="list-item" data-act="callM"><span class="circle" style="background:var(--surface-c)">${ic('phone')}</span><span class="grow">Pokličite Marijo</span>${ic('chev','class="chev"')}</button></div>
+    </div></div>`:`${head('Obvestila')}<div class="empty"><h2>Ni obvestil</h2><p>Ko bo Marija prejela zelo sumljivo sporočilo, ga boste videli tukaj.</p></div>`;
+    return shell(b)}
+  if(S.tab==='home'){
+    b=`${head('Skrbnik')}<div class="scroll"><div class="pad">
+    <p class="h-screen" style="margin-top:0">Dober dan, Luka</p>
+    ${urgentOpen()?`<button class="status-alert" data-go="urgent"><span class="circle" style="background:var(--red);color:#fff">${ic('warn')}</span><span class="grow"><b style="display:block">${S.phase2?'Marija je končala klic s prostovoljko':'Marija potrebuje pomoč'}</b>${S.phase2?'Banka je kartico blokirala. Zdaj jo pokličite.':'Vpisala je podatke kartice. Prostovoljka je z njo na zvezi.'}</span>${ic('chev','style="width:24px;height:24px"')}</button>`:''}
+    ${A()?'':`<p class="ai-note">${ic('heart')}<span>Ne pozabite: Marija ni kriva. Ko jo pokličete, bodite mirni in prijazni.</span></p>`}
+    <section class="card"><div class="row"><span class="avatar" style="background:#FFD8E4">M</span><span class="grow"><b style="display:block">Babi Marija</b><span class="sub">Ribolovec je vklopljen · zadnja dejavnost ob ${A()?'9.52':'9.49'}</span></span></div></section>
+    ${A()?`<section class="card status-ok"><h2>Marija je ravnala sama in prav</h2><p>Prevaro je prepoznala, poklicala prostovoljko in sporočilo prijavila. Povejte ji, da je dobro ravnala. Pohvala ji da pogum za naslednjič.</p>
+      <button class="btn" data-go="compose" style="margin-top:16px">${ic('heart')}Pošljite ji pohvalo</button></section>`:''}
+    <section class="card"><h2>Ta teden</h2><div class="stats">
+      <div><b>3</b><span>preverjena sporočila</span></div><div><b>1</b><span>sumljivo</span></div>
+      <div><b>${A()?1:0}</b><span>prijavljeno</span></div><div><b>2 od 6</b><span>lekcij opravljenih</span></div></div>
+      <p class="small" style="margin:12px 0 0">Vidite samo število in oceno sumljivih sporočil, ne njihove vsebine.</p></section>
+    <div class="list">${canCall()?`<button class="list-item" data-act="callM"><span class="circle" style="background:var(--surface-c)">${ic('phone')}</span><span class="grow">Pokličite Marijo</span>${ic('chev','class="chev"')}</button>`:`<button class="list-item" disabled aria-disabled="true"><span class="circle" style="background:var(--surface-c)">${ic('phone')}</span><span class="grow">Pokličite Marijo<span class="sub">${busyNote}</span></span></button>`}
+    <button class="list-item" data-go="compose" data-k="sms"><span class="circle" style="background:var(--surface-c)">${ic('msg')}</span><span class="grow">Pošljite ji SMS</span>${ic('chev','class="chev"')}</button></div>
+    </div></div>`;
+  } else if(S.tab==='alerts'){S.ack=true;
+    const row=(icon,bg,t,sub,goTo)=>`<button class="hist" ${goTo?`data-go="${goTo}"`:''}><span class="circle" style="background:${bg};color:#fff">${icon}</span><span class="grow"><b>${t}</b><span class="sub">${sub}</span></span>${goTo?ic('chev','class="chev"'):''}</button>`;
+    b=`${head('Obvestila')}<div class="scroll"><div class="pad">
+    ${A()?row(ic('shield'),'var(--green)','Marija je prijavila prevaro','Danes ob 9.52','event'):row(ic('warn'),'var(--red)','Nujno: vpisani podatki kartice','Danes ob 9.49','urgent')}
+    ${row(rbIc,'var(--primary)','Sumljiv SMS · ocena 9/10','Danes ob 9.41',A()?'event':'urgent')}
+    ${row(ic('fish'),'#2E9E4F','Ujela je ribico Krap','Včeraj · opravila lekcijo »Otrok« z novo številko','')}
+    <p class="small">Obvestila o sporočilih z oceno pod 8/10 ne pošiljamo. Marija jih uredi sama. Obvestila hranimo 30 dni.</p></div></div>`;
+  } else {
+    b=`${head('Pomoč')}<div class="scroll"><div class="pad">
+    <div class="card" style="background:var(--primary-container);color:var(--on-primary-container)"><h2>Pomagajte, ne nadzirajte</h2><p>Ribolovec Mariji pokaže, kaj storiti. Vas pokliče, ko vas potrebuje. Nujno vas obvesti samo, če je vpisala podatke ali poslala denar.</p></div>
+    <div class="list"><button class="list-item" data-go="tips"><span class="circle" style="background:var(--surface-c)">${ic('heart')}</span><span class="grow">Kako podpirati samostojnost</span>${ic('chev','class="chev"')}</button>
+    <button class="list-item" data-go="privacy"><span class="circle" style="background:var(--surface-c)">${ic('lock')}</span><span class="grow">Kaj vidite in česa ne</span>${ic('chev','class="chev"')}</button></div>
+    <p class="section">Marijina banka</p><div class="list"><button class="list-item" data-go="sBank"><span class="circle" style="background:var(--surface-c)">${ic('bank')}</span><span class="grow">${bank()?bank().name:'Banka ni izbrana'}<span class="sub">Za gumb Pokličite banko v Marijini aplikaciji</span></span>${ic('chev','class="chev"')}</button></div>
+    <p class="section">Kdo pomaga Mariji</p><div class="list">
+    <div class="list-item"><span class="avatar" style="background:#C3EFC9">L</span><span class="grow">Luka (vi)<span class="sub">Vnuk · zaupna oseba</span></span></div>
+    ${S.people.map(x=>`<div class="list-item"><span class="avatar" style="background:#E8DEF8">${x.name[0]}</span><span class="grow">${x.name}<span class="sub">${x.rel} · čaka na Marijino soglasje</span></span></div>`).join('')}
+    <button class="list-item" data-go="addPerson"><span class="circle" style="background:var(--primary-container);color:var(--primary)">${ic('plus')}</span><span class="grow">Dodajte osebo<span class="sub">Na primer hčer ali soseda, ki je blizu</span></span>${ic('chev','class="chev"')}</button></div>
+    <p class="section">Obvestila</p><div class="list">
+    ${[['sus','Sumljiva sporočila','Ocena 8/10 ali več'],['urgent','Nujna obvestila','Vpisani podatki ali poslan denar'],['week','Tedenski povzetek','Ob nedeljah']].map(([k,t,sub])=>`<button class="list-item" role="switch" aria-checked="${S.alerts[k]}" data-act="tog" data-k="${k}"><span class="grow">${t}<span class="sub">${sub}</span></span><span class="toggle ${S.alerts[k]?'on':''}" aria-hidden="true"></span></button>`).join('')}</div>
+    </div></div>`;
+  }
+  return shell(b)};
+
+V.event=()=>`${topbar('Sumljivo sporočilo')}<div class="scroll"><div class="pad">
+  <div class="risk" style="padding:16px"><div class="top"><span class="num">9<small>/10</small></span><span class="word">Zelo verjetno prevara</span></div></div>
+  <section class="card"><h2>Kaj je naredila Marija</h2><ul class="tl">
+    <li><b>9.41</b><span>Prejela je SMS z neznane številke. Ribolovec ji je pokazal oceno in razloge.</span></li>
+    <li><b>9.43</b><span>Poskušala je poklicati vas.</span></li>
+    <li><b>9.46</b><span>Poklicala je prostovoljko Ribolovca.</span></li>
+    <li><b>9.48</b><span>Ni vpisala podatkov in ni poslala denarja.</span></li>
+    <li><b>9.52</b><span>Sporočilo je prijavila SI-CERT-u.</span></li></ul></section>
+  <p class="ai-note">${ic('lock')}<span>Vsebine sporočila ne vidite. Če želi, vam ga Marija pošlje sama.</span></p>
+  <section class="card status-ok"><h2>Kako ji stati ob strani</h2><p>Marija je vse uredila sama. Ne preverjajte je.</p>
+  ${say(['Babi, videl sem, da si prepoznala prevaro in jo prijavila. Bravo, prav si naredila.','Kako se počutiš?'])}
+  ${how(['Ne sprašujte, ali je kaj kliknila ali komu odgovorila. Če bo želela, bo povedala sama.','Če je vznemirjena, ji povejte, da ni nič narobe naredila in da so prevaranti zelo prepričljivi.'])}
+  <button class="btn" data-go="compose" style="margin-top:16px">${ic('heart')}Pošljite ji pohvalo</button>
+  <button class="link" data-act="callNudge" style="display:block;margin:8px auto 0">Pokličite Marijo</button></section>
+  </div></div>`;
+
+const say=arr=>`<div class="say"><b>Recite ji:</b>${arr.map(t=>`<p>»${t}«</p>`).join('')}</div>`;
+const how=arr=>`<ul class="how">${arr.map(t=>`<li>${t}</li>`).join('')}</ul>`;
+const steps=()=>[
+ ['Pokličite jo',`${S.phase2?`<button class="btn" data-act="callM">${ic('phone')}Pokličite Marijo</button>`:`<button class="btn" disabled aria-disabled="true">${ic('phone')}Pokličite Marijo</button><p class="small" style="margin:0">${busyNote}</p>`}
+   ${say(['Babi, tukaj Luka. Prostovoljka mi je povedala, kaj se je zgodilo. Dobro, da si povedala.','Nisi ti kriva. Ti prevaranti so zelo izurjeni in prevarajo tudi mlade.','Kako se počutiš?'])}
+   ${how(['Počakajte, da pove. Ne prekinjajte je.','Govorite počasi. Dajte ji en korak naenkrat in počakajte, da ga naredi.'])}`],
+ ['Če kartica ni blokirana',`<p>Prostovoljka je označila, da je banka kartico blokirala. Če Marija reče drugače:</p>
+   ${say(bank()?['Odpri Ribolovca. Na zaslonu Ukrepajte takoj pritisni modri gumb Pokličite '+bank().name+'.','Številko vpiše Ribolovec sam. Povej, da so ti ukradli podatke kartice. Ko končaš, me pokliči nazaj.']:['Odpri Ribolovca in pritisni modri gumb Pokličite banko.','Izberi svojo banko s seznama. Številko vpiše Ribolovec sam. Ko končaš, me pokliči nazaj.'])}
+   <p class="small" style="margin:0">${bank()?'Marijina banka v Ribolovcu: '+bank().name+'. Številka je iz preverjene zbirke, zato ne more priti do napake pri vpisu.':'Marijina banka še ni izbrana. Izberete jo lahko v zavihku Pomoč.'}</p>`],
+ ['Prijava policiji',`${say(['Zdaj pokliči še 113 in povej: Na povezavi iz SMS-a sem vpisala podatke kartice. Banka je kartico že blokirala.','Če želiš, pridem k tebi in pokličeva skupaj.'])}
+   ${how(['Če pridete k njej, naj telefon drži in pritiska ona. Vi ji samo poveste, kje.'])}`],
+ ['Naslednje dni',`${say(['V sredo skupaj pogledava izpiske. Ti odpreš aplikacijo banke, jaz ti pokažem, kje so plačila.','Geslo za spletno banko zamenjaj ti. Jaz ti pokažem, kje.'])}
+   ${how(['Ko kaj naredi sama, jo pohvalite. Tako bo naslednjič hitreje poklicala pomoč.'])}`]];
+const empathy=`<section class="card status-ok"><h2>Ni kriva. Bodite empatični.</h2>${how(['Prevara se lahko zgodi vsakomur. Starejši pogosto ne povedo zanjo, ker jih je sram.','Ne očitajte ji. Ne sprašujte »Zakaj si to naredila?« in ne recite »Saj sem ti rekel«.','Pohvalite jo, da je povedala in poklicala pomoč.','Ne prevzemite telefona. Povejte ji, kje pritisne, pritisne pa sama.'])}</section>`;
+V.urgent=()=>{if(!S.phaseT){S.phaseT=1;const me=S;setTimeout(()=>{if(S!==me)return;S.phase2=true;S.hu=true;render();setTimeout(()=>{if(S===me){S.hu=false;render()}},5000)},7000)}
+ return `${topbar('Marija potrebuje pomoč')}<div class="scroll"><div class="pad">
+  <div class="error-box">${ic('warn')}<span><b>Vpisala je podatke bančne kartice</b><span>Ob 9.49 je prostovoljki povedala, da je podatke kartice vpisala na povezavi iz SMS-a.</span></span></div>
+  <section class="card ${S.phase2?'status-ok':''}" role="status"><h2>${S.phase2?'Poročilo prostovoljke Nine · 9.55':'Zdaj: Marija je na klicu s prostovoljko'}</h2>
+    ${S.phase2?`<ul class="signs ok" style="margin-top:8px"><li>${ic('check')}<span>Marija je poklicala banko.</span></li><li>${ic('check')}<span>Banka je kartico blokirala.</span></li></ul>
+      <ul class="signs" style="margin-top:8px"><li>${ic('stop')}<span>Policije še ni poklicala.</span></li><li>${ic('stop')}<span>Sporočila še ni prijavila.</span></li></ul>
+      <p class="small" style="margin:12px 0 0">Nina je označila samo, kaj je Marija uredila. Pogovora ne vidite. Marija ve, da vam to sporočimo.</p>`
+    :'<p>Prostovoljka Nina ostane z njo, dokler Marija ne pokliče banke in ne reče, da je končala. Nato vam Nina sporoči, kaj je Marija uredila.</p>'}</section>
+  ${empathy}
+  ${steps().map(([h,body],i)=>`<section class="stepcard"><h3><span class="n">${i+1}</span>${h}</h3>${body}</section>`).join('')}
+  <p class="ai-note">${ic('info')}<span>Marija v svoji aplikaciji vidi enake korake. Pogovora s prostovoljko ne vidite.</span></p>
+  </div></div>`};
+
+V.call=()=>{const c=cur();return `<div class="call"><div class="rel">Klic</div><span class="avatar" style="background:#FFD8E4;color:#3B0A1E">M</span><div class="who">Babi Marija</div><div class="rel">mobilni</div>
+  <div class="st" role="status">${c.state==='talk'?'Povezano':c.state==='end'?'Klic je končan':'<span class="dots">Klicanje</span>'}</div>
+  ${c.state==='end'?'':`<button class="end" data-act="endCall" aria-label="Končajte klic">${ic('phone')}</button><div class="endl">Končaj klic</div>`}</div>`};
+
+const PRAISE='Babi, videl sem, da si prepoznala prevaro in jo prijavila. Super si! Če želiš, te zvečer pokličem. Luka';
+const PLAIN='Živjo babi, kako si? Luka';
+V.compose=()=>{const c=cur();const txt=c.k==='sms'?PLAIN:PRAISE;return `${topbar('Sporočilo Mariji')}<div class="scroll"><div class="pad">
+  ${S.sent?`<div class="info-box">${ic('check')}<span><b>Poslano.</b> Marija ga bo prebrala, ko bo utegnila.</span></div><button class="btn" data-act="home">Na začetni zaslon</button>`
+  :`<p class="lead">${c.k==='sms'?'Sporočilo lahko spremenite.':'Predlagamo kratko pohvalo. Lahko jo spremenite.'}</p><div class="bubble me" style="max-width:100%">${txt}</div>
+  <button class="btn" data-act="send">${ic('send')}Pošljite</button>`}</div></div>`};
+
+V.tips=()=>`${topbar('Samostojnost')}<div class="scroll"><div class="pad">
+  <h2 class="h-screen">Kako podpirati samostojnost</h2>
+  <ol class="steps"><li><span><b>Najprej počakajte.</b> Ribolovec Mariji pokaže, kaj storiti. Večino sporočil uredi sama.</span></li>
+  <li><span><b>Pohvalite, ne preverjajte.</b> Pohvala ji da pogum, preverjanje pa občutek, da je pod nadzorom.</span></li>
+  <li><span><b>Najprej vprašajte, kaj misli ona.</b> Šele nato povejte svoje mnenje.</span></li>
+  <li><span><b>Ne prevzemite telefona.</b> Pokažite ji, kje je kaj, pritisne pa naj sama.</span></li>
+  <li><span><b>Hitro ukrepajte samo ob nujnem obvestilu.</b> Takrat šteje vsaka minuta.</span></li>
+  <li><span><b>Nikoli ni kriva ona.</b> Prevaranti so izurjeni. Bodite empatični in je ne sramotite, sicer naslednjič ne bo povedala.</span></li></ol>
+  <section class="card"><h2>Kako jo voditi po telefonu</h2>${how(['En korak naenkrat. Počakajte, da reče »ja, sem«, preden poveste naslednjega.','Uporabite besede, ki jih vidi na zaslonu: »Pritisni modri gumb, na katerem piše Prijavite sporočilo.«','Povejte, kje je: »zgoraj desno«, »čisto spodaj«. Ne recite »klikni tam«.','Če se izgubi: »Pritisni krogec čisto spodaj na sredini. Zdaj odpri ribico Ribolovec.«','Nikoli je ne prosite za gesla, kode iz SMS-a ali številko kartice. Tega ne potrebuje nihče, tudi vi ne.'])}</section>
+  <section class="card"><h2>Pogosta vprašanja, ki vam jih bo zastavila</h2>
+    <p><b>»Kako izbrišem sporočilo?«</b></p>${say(['Odpri Sporočila. Pritisni pogovor s to številko. Zgoraj desno je koš. Pritisni ga in potrdi Izbriši.'])}
+    <p><b>»Kako blokiram številko?«</b></p>${say(['Odpri pogovor. Zgoraj desno pritisni tri pike, nato Podrobnosti in Blokiraj.'])}
+    <p class="small" style="margin:0">Imena gumbov se lahko med telefoni malo razlikujejo.</p></section>
+  <section class="card status-ok"><h2>Ne pozabite</h2>${how(['Ni kriva. Prevaranti so izurjeni in prevarajo tudi mlade.','Bodite potrpežljivi in prijazni. Če se počuti neumno, naslednjič ne bo poklicala.'])}</section></div></div>`;
+
+V.addPerson=()=>`${topbar('Dodajte osebo')}<div class="scroll"><div class="pad">
+  <h2 class="h-screen">Kdo naj še pomaga Mariji?</h2>
+  <p class="lead">Ko vi niste dosegljivi, lahko Marijo pokliče in ji pomaga še nekdo, ki mu zaupa.</p>
+  <label class="fld"><span>Ime</span><input id="pName" value="Ana" autocomplete="off"></label>
+  <label class="fld"><span>Kdo je Mariji</span><input id="pRel" value="Hči" autocomplete="off"></label>
+  <label class="fld"><span>Telefonska številka</span><input id="pTel" value="041 555 123" inputmode="tel" autocomplete="off"></label>
+  <section class="card"><h2>Kaj bo videla ta oseba</h2><p style="margin:0">Enako kot vi: ocene sumljivih sporočil, kaj je Marija naredila v Ribolovcu in nujna obvestila. Vsebine sporočil ne vidi.</p></section>
+  <div class="info-box">${ic('lock')}<span><b>Marija mora to potrditi.</b> V njeni aplikaciji se prikaže vprašanje, ali dovoli, da tudi ta oseba vidi te podatke. Brez njenega soglasja oseba ne vidi ničesar.</span></div>
+  <button class="btn" data-act="invite">${ic('send')}Pošljite vabilo</button></div></div>`;
+const sStep=n=>`<p class="small" style="margin:0">Korak ${n} od 3</p>`;
+V.sWelcome=()=>`<div class="scroll"><div class="pad" style="padding-top:40px;align-items:center;text-align:center">
+  ${logo('#1A4B8C','#0A2545','style="width:120px;height:84px"')}<h2 class="h-screen">Ribolovec Skrbnik</h2>
+  <p class="lead">Pomagajte bližnjemu prepoznati prevare. Videli boste samo to, kar vam dovoli, in dobili nujno obvestilo, ko vas potrebuje.</p>
+  <button class="btn" data-go="sPhone">Začnite</button></div></div>`;
+V.sPhone=()=>`${topbar('Nastavitev')}<div class="scroll"><div class="pad">${sStep(1)}
+  <h2 class="h-screen">Vaša telefonska številka</h2>
+  <label class="fld"><span>Telefonska številka</span><input value="+386 40 222 333" inputmode="tel"></label>
+  <div class="info-box">${ic('check')}<span>Kodo iz SMS-a je telefon vpisal sam.</span></div>
+  <button class="btn" data-go="sAdd">Potrdite</button></div></div>`;
+V.sAdd=()=>`${topbar('Nastavitev')}<div class="scroll"><div class="pad">${sStep(2)}
+  <h2 class="h-screen">Komu pomagate?</h2>
+  <label class="fld"><span>Ime</span><input value="Marija"></label>
+  <label class="fld"><span>Kdo vam je</span><input value="Babica"></label>
+  <label class="fld"><span>Njena telefonska številka</span><input value="+386 41 123 456" inputmode="tel"></label>
+  <p style="margin:0;font-weight:600">Pri kateri banki ima kartico?</p>
+  <div class="list"><button class="list-item" data-go="sBank"><span class="circle" style="background:var(--surface-c)">${ic('bank')}</span><span class="grow">${bank()?bank().name:'Izberite banko'}<span class="sub">${bank()?'Spremenite':'Neobvezno, a priporočeno'}</span></span>${ic('chev','class="chev"')}</button></div>
+  <p class="small" style="margin:0">Ribolovec iz svoje preverjene zbirke poišče pravo številko banke. Ko bo Marija morala blokirati kartico, jo bo poklical en gumb, brez iskanja in vpisovanja številke.</p>
+  <button class="btn" data-go="sInvite">Naprej</button></div></div>`;
+V.sBank=()=>`${topbar('Marijina banka')}<div class="scroll"><div class="pad">
+  <p class="lead">Izberite banko, pri kateri ima Marija kartico. Ribolovec ne vidi njenega računa ali kartice, ve samo ime banke.</p>
+  <div class="list">${BANKS.map(b=>`<button class="list-item" data-act="pickBank" data-b="${b.id}"><span class="circle" style="background:var(--surface-c)">${ic('bank')}</span><span class="grow">${b.name}</span>${S.bank===b.id?ic('tick'):ic('chev','class="chev"')}</button>`).join('')}</div>
+  <button class="link" data-act="pickBank" data-b="">Ne vem. Marija jo izbere sama, ko bo treba.</button></div></div>`;
+V.sInvite=()=>`${topbar('Nastavitev')}<div class="scroll"><div class="pad">${sStep(3)}
+  <h2 class="h-screen">${S.confirmed?'Marija je potrdila':'Povabilo je poslano'}</h2>
+  ${S.confirmed?`<div class="info-box">${ic('check')}<span><b>Povezani ste.</b> Marija je v svoji aplikaciji dovolila, da vidite, kar je spodaj.</span></div>`
+   :`<p class="lead">Marija bo v Ribolovcu videla vprašanje, ali dovoli, da vidite spodnje podatke. Dokler ne potrdi, ne vidite ničesar.</p><div class="info-box"><span class="spinner" style="width:22px;height:22px;border-width:3px"></span><span>Čakamo na Marijino potrditev …</span></div>`}
+  <section class="card"><h2>Kaj boste videli</h2><ul class="signs ok"><li>${ic('check')}<span>Oceno zelo sumljivih sporočil (8/10 ali več)</span></li><li>${ic('check')}<span>Kaj je Marija uredila v Ribolovcu</span></li><li>${ic('check')}<span>Nujno obvestilo, če vpiše podatke kartice ali pošlje denar</span></li></ul></section>
+  ${S.confirmed?`<button class="btn" data-act="sDone">Na začetni zaslon</button>`:''}</div></div>`;
+V.privacy=()=>`${topbar('Zasebnost')}<div class="scroll"><div class="pad">
+  <h2 class="h-screen">Kaj vidite in česa ne</h2>
+  <section class="card"><h2>Vidite</h2><ul class="signs ok">
+    <li>${ic('check')}<span>Oceno sumljivih sporočil (8/10 ali več) in uro</span></li>
+    <li>${ic('check')}<span>Kaj je Marija naredila v Ribolovcu: klic prostovoljcu, prijava</span></li>
+    <li>${ic('check')}<span>Ali je povedala, da je vpisala podatke ali poslala denar</span></li>
+    <li>${ic('check')}<span>Koliko lekcij je opravila</span></li></ul></section>
+  <section class="card"><h2>Ne vidite</h2><ul class="signs">
+    <li>${ic('stop')}<span>Vsebine sporočil, razen če vam jih pošlje sama</span></li>
+    <li>${ic('stop')}<span>Njenih drugih SMS-ov, klicev in stikov</span></li>
+    <li>${ic('stop')}<span>Kje je in njenih bančnih podatkov</span></li>
+    <li>${ic('stop')}<span>Kaj se je pogovarjala s prostovoljko</span></li></ul></section>
+  <div class="info-box">${ic('info')}<span>Marija je deljenje dovolila 12. decembra 2026. Kadar koli ga lahko izklopi v svoji aplikaciji (Pomoč → Kaj vidi Luka). Podatke hranimo 30 dni.</span></div>
+  </div></div>`;
+
+V.launcher=()=>`<div class="launcher"><div class="clock">${T()}</div><div>ponedeljek, 14. december</div><div class="apps">
+  <button class="app-ic" data-act="openApp"><span class="sq" style="background:#fff">${logo('#1A4B8C','#0A2545','style="width:44px;height:30px"')}</span>Skrbnik</button>
+  <button class="app-ic" data-act="callM"><span class="sq" style="background:#1E8E3E">${ic('phone')}</span>Telefon</button></div></div>`;
+
+const sheetHTML=()=>S.sheet==='nudge'?`<div class="scrim bottom" data-act="closeSheet"><div class="sheet" data-stop="1"><div class="handle"></div>
+  <h2>Marija je že vse uredila</h2><p style="margin:0">Klic je dobrodošel. Da ne bo zvenel kot nadzor, jo vprašajte, kako je, in jo pohvalite. Ne sprašujte, kaj je naredila narobe.</p>
+  <button class="btn" data-act="callM">${ic('phone')}Pokličite Marijo</button><button class="link" data-act="praiseInstead">Raje ji pošljem pohvalo</button></div></div>`:'';
+
+const screenEl=document.getElementById('screen'),view=document.getElementById('view');
+function paint(top){const c=cur(),s=c.s,wall=s==='lock'||s==='launcher',dark=wall||s==='call';
+  screenEl.classList.toggle('dark',dark);screenEl.style.background=wall?WALL:s==='call'?'#1F2A3A':'var(--surface)';
+  document.getElementById('statusbar').style.background=dark?'transparent':'var(--surface)';
+  document.getElementById('navbar').style.background=s==='app'?'var(--surface-c)':'transparent';
+  document.getElementById('clock').textContent=T();
+  document.getElementById('sysicons').innerHTML=ic('signal')+ic('wifi')+ic('batt');
+  const prev=view.querySelector('.scroll')?.scrollTop||0;
+  view.innerHTML=V[s](c)+sheetHTML()+(S.hu&&!dark?`<div class="headsup">${notif({app:'Ribolovec Skrbnik',time:'9.55',bg:'var(--green)',icon:ic('shield','style="width:20px;height:20px"'),t:'Nina: Marija je blokirala kartico',b:'Poklicala je banko, kartica je blokirana. Policije še ni poklicala. Zdaj jo lahko pokličete.',d:'0s',btns:`<button class="nbtn" data-act="callM">Pokličite Marijo</button>`})}</div>`:'')+(S.snack&&!dark?`<div class="snackbar" role="status" style="bottom:${s==='app'?96:16}px">${ic('check')}${S.snack}</div>`:'');
+  if(!top){const sc=view.querySelector('.scroll');if(sc)sc.scrollTop=prev}
+  (SCREEN_FLOW[s]||[]).forEach(k=>S.seen.add(k));if(S.phase2)S.seen.add('finished');
+  const now=new Set(SCREEN_FLOW[s]||[]);
+  document.getElementById('flow').innerHTML=FLOW[S.sc].map(([k,t])=>`<li class="${S.seen.has(k)?'seen':''} ${now.has(k)?'now':''}">${t}</li>`).join('')}
+function render(top){paint(top);const c=cur();if(c.s==='sInvite'&&!S.confirmed&&!S.cT){S.cT=1;const me=S;setTimeout(()=>{if(S===me){S.confirmed=true;S.seen.add('confirm');render()}},3500)}if(c.s==='lock')S.lockSeen=true;
+  if(c.s==='call'&&!c.t){c.t=1;later(()=>{c.state='talk';paint()},2200)}}
+
+const ACT={
+  back,unlock:()=>{reset('launcher')},openApp:()=>{if(S.setup&&!S.setupDone){reset('sWelcome');return}reset('app')},home:()=>{S.tab='home';reset('app')},
+  dismiss:el=>{S.dismissed.add(el.dataset.k);render()},
+  callM:()=>{S.sheet=null;go('call')},
+  callNudge:()=>{S.seen.add('nudge');S.sheet='nudge';render()},closeSheet:()=>{S.sheet=null;render()},
+  praiseInstead:()=>{S.sheet=null;go('compose')},
+  endCall:()=>{const c=cur();clear();c.state='end';paint();later(()=>{S.stack.pop();render(true);snack('Klic z Marijo je končan.')},1200)},
+  send:()=>{S.sent=true;S.seen.add('praise');render();},
+  invite:()=>{const n=(document.getElementById('pName').value||'').trim()||'Ana',r=(document.getElementById('pRel').value||'').trim()||'Hči';S.people.push({name:n,rel:r});S.tab='help';S.stack=[{s:'app'}];render(true);snack(`Vabilo je poslano. ${n} bo videla podatke, ko Marija potrdi.`)},
+  pickBank:el=>{S.bank=el.dataset.b||null;back();if(S.bank)snack(`Shranjeno: ${bank().name}.`)},
+  sDone:()=>{S.setupDone=true;S.tab='home';reset('app');snack('Ribolovec Skrbnik je pripravljen.')},
+  tog:el=>{const k=el.dataset.k;S.alerts[k]=!S.alerts[k];render()}
+};
+document.getElementById('device').addEventListener('click',e=>{
+  const sys=e.target.closest('[data-sys]');
+  if(sys){const k=sys.dataset.sys;if(k==='back')back();else if(k==='home')reset('launcher');return}
+  if(e.target.closest('[data-stop]')&&!e.target.closest('[data-act],[data-go]'))return;
+  const el=e.target.closest('[data-act],[data-go],[data-tab]');if(!el)return;e.stopPropagation();
+  if(el.dataset.tab){S.tab=el.dataset.tab;S.stack=[{s:'app'}];render(true);return}
+  if(el.dataset.go){if(el.dataset.go==='compose')S.sent=false;go(el.dataset.go,{k:el.dataset.k});return}
+  ACT[el.dataset.act]&&ACT[el.dataset.act](el)});
+
+function start(sc){clear();S=fresh(sc);document.getElementById('taskText').textContent=TASK[sc];document.getElementById('taskText2').textContent=TASK[sc];render(true)}
+document.querySelectorAll('input[name=sc]').forEach(r=>r.addEventListener('change',()=>start(r.value)));
+document.getElementById('restart').onclick=()=>start(document.querySelector('input[name=sc]:checked').value);
+const sheet=document.getElementById('taskSheet');document.getElementById('taskFab').onclick=()=>sheet.classList.add('open');document.getElementById('taskGo').onclick=()=>sheet.classList.remove('open');
+function fit(){const d=document.getElementById('device');if(matchMedia('(max-width:900px)').matches){d.style.transform='';d.style.margin='';return}
+  const s=Math.min(1,(innerHeight-32)/892);d.style.transform=`scale(${s})`;d.style.margin=`${(892*s-892)/2}px ${(412*s-412)/2}px`}
+addEventListener('resize',fit);fit();
+start('A');
+})();
+</script>
+</body>
+</html>
