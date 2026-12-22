@@ -397,6 +397,7 @@ details.card .inner{display:flex;flex-direction:column;gap:16px;margin-top:8px}
 .list-item[disabled]{cursor:not-allowed}
 .nbtn[disabled]{background:var(--surface-ch);color:var(--on-surface-v);cursor:not-allowed}
 .stepcard p{margin:0}
+.code{display:flex;gap:10px}.code span{width:44px;height:56px;border-radius:12px;border:2px solid var(--primary);display:grid;place-items:center;font-size:26px;font-weight:600;background:#fff}
 .spinner{border-radius:50%;border:6px solid var(--primary-container);border-top-color:var(--primary);animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .fld{display:flex;flex-direction:column;gap:8px;font-weight:600}
 .fld input{font:inherit;font-weight:400;min-height:48px;border-radius:12px;border:1.5px solid var(--outline);padding:10px 14px;background:#fff}
@@ -418,7 +419,7 @@ details.card .inner{display:flex;flex-direction:column;gap:16px;margin-top:8px}
 
   <h2>Scenario</h2>
   <div class="seg">
-    <label><input type="radio" name="sc" value="S"> <span><b>Setup · first start</b><br><span class="small">Luka installs the app, adds Marija and her bank, and waits for her consent.</span></span></label>
+    <label><input type="radio" name="sc" value="S"> <span><b>Setup · first start</b><br><span class="small">Marija invited Luka by SMS with a code (her registration path D). Luka installs the app, enters the code, adds her bank and waits until Marija confirms it is really him.</span></span></label>
     <label><input type="radio" name="sc" value="A" checked> <span><b>A · Marija handled it</b><br><span class="small">She got a 9/10 scam, could not reach Luka, called the volunteer and reported it.</span></span></label>
     <label><input type="radio" name="sc" value="B"> <span><b>B · Marija entered card details</b><br><span class="small">She told the volunteer she entered her card details. The volunteer stays on the call while she calls her bank; Luka is told to wait, then call her.</span></span></label>
   </div>
@@ -497,11 +498,11 @@ const ic=(n,x='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 const logo=(c1='#1A4B8C',c2='#0A2545',st='')=>`<svg viewBox="0 0 40 28" aria-hidden="true" ${st}><path d="M6 14C12 4 26 4 34 14 26 24 12 24 6 14z" fill="${c1}"/><path d="M8 14L1 7q2 7 0 14z" fill="${c2}"/><circle cx="28" cy="12" r="2" fill="#fff"/></svg>`;
 const WALL='linear-gradient(170deg,#3B5F8F 0%,#24395D 55%,#172744 100%)';
 
-const TASK={S:'Ravnokar ste si namestili Ribolovec Skrbnik. Dodajte babico Marijo in njeno banko (NLB), da ji boste lahko pomagali.',A:'Na telefon dobite obvestilo Ribolovca o babici Mariji. Poglejte, kaj se je zgodilo, in se odločite, kako se boste odzvali.',
+const TASK={S:'Babica Marija vam je poslala SMS s povabilom in kodo. Namestili ste Ribolovec Skrbnik. Povežite se z njo in dodajte njeno banko (NLB).',A:'Na telefon dobite obvestilo Ribolovca o babici Mariji. Poglejte, kaj se je zgodilo, in se odločite, kako se boste odzvali.',
             B:'Na telefon dobite nujno obvestilo Ribolovca o babici Mariji. Ugotovite, kaj se je zgodilo, in ji pomagajte.'};
-const FLOW={S:[['s1','Luka confirms his phone number (code filled in automatically)'],['s2','Adds Marija: name, relation, phone number'],['s3','Picks her bank; Ribolovec takes the bank\'s number from its checked database'],['s4','Invitation sent; Luka sees nothing until Marija agrees'],['confirm','Marija agrees; home shows no alerts yet']],A:[['notif','Notification: Marija got a 9/10 scam, Ribolovec is helping her'],['missed','Missed call from Marija (9.43)'],['event','Luka opens what happened: timeline, no message content'],['nudge','Calling: the app suggests praise instead of checking up'],['praise','Luka sends praise by SMS'],['privacy','What Luka can and cannot see (GDPR)'],['add','Luka invites another helper; Marija must approve']],
+const FLOW={S:[['s1','Luka confirms his phone number (code filled in automatically)'],['s2','Connects: enters the code from Marija\'s invitation SMS (or invites her by her number)'],['s3','Picks her bank; Ribolovec takes the bank\'s number from its checked database'],['s4','Invitation sent; Luka sees nothing until Marija agrees'],['confirm','Marija agrees; home shows no alerts yet']],A:[['notif','Notification: Marija got a 9/10 scam, Ribolovec is helping her'],['missed','Missed call from Marija (9.43)'],['event','Luka opens what happened: timeline, no message content'],['nudge','Calling: the app suggests praise instead of checking up'],['praise','Luka sends praise by SMS'],['privacy','What Luka can and cannot see (GDPR)'],['add','Luka invites another helper; Marija must approve']],
             B:[['urgent','Urgent notification: Marija entered card details; the volunteer is still on the call with her'],['steps','Call button disabled while she is on the call; steps: call her, police 113, the next days; each says what to tell her'],['talk','How to talk to her without blame'],['finished','The volunteer marks what Marija did (called the bank, card blocked; police and report not yet) and Luka is notified'],['call','Luka calls Marija, with what to say']]};
-const SCREEN_FLOW={sPhone:['s1'],sAdd:['s2'],sBank:['s3'],sInvite:['s4'],lock:['notif','urgent','missed'],event:['event'],urgent:['urgent','steps','talk'],call:['call'],compose:['praise'],privacy:['privacy'],addPerson:['add']};
+const SCREEN_FLOW={sPhone:['s1'],sConnect:['s2'],sCode:['s2'],sAdd:['s2'],sBank:['s3'],sInvite:['s4'],lock:['notif','urgent','missed'],event:['event'],urgent:['urgent','steps','talk'],call:['call'],compose:['praise'],privacy:['privacy'],addPerson:['add']};
 
 const BANKS=[['nlb','NLB','01 400 00 01'],['otp','OTP banka','01 400 00 02'],['intesa','Banka Intesa Sanpaolo','01 400 00 03'],['addiko','Addiko Bank','01 400 00 04'],
   ['sparkasse','Banka Sparkasse','01 400 00 05'],['gb','Gorenjska banka','01 400 00 06'],['dh','Delavska hranilnica','01 400 00 07'],['dbs','Deželna banka Slovenije','01 400 00 08']].map(([id,name,tel])=>({id,name,tel}));
@@ -682,24 +683,38 @@ V.sPhone=()=>`${topbar('Nastavitev')}<div class="scroll"><div class="pad">${sSte
   <h2 class="h-screen">Vaša telefonska številka</h2>
   <label class="fld"><span>Telefonska številka</span><input value="+386 40 222 333" inputmode="tel"></label>
   <div class="info-box">${ic('check')}<span>Kodo iz SMS-a je telefon vpisal sam.</span></div>
-  <button class="btn" data-go="sAdd">Potrdite</button></div></div>`;
+  <button class="btn" data-go="sConnect">Potrdite</button></div></div>`;
+V.sConnect=()=>`${topbar('Nastavitev')}<div class="scroll"><div class="pad">${sStep(2)}
+  <h2 class="h-screen">Povežite se z Marijo</h2>
+  <p class="lead">Vas je Marija povabila s SMS-om? Vpišite kodo iz njenega sporočila.</p>
+  <button class="btn" data-act="viaCode">Vpišite kodo iz Marijinega SMS-a</button>
+  <button class="link" data-act="viaInvite">Marija še nima Ribolovca? Povabite jo vi.</button>
+  <div class="info-box">${ic('lock')}<span>Na oba načina mora povezavo potrditi Marija v svoji aplikaciji. Dokler ne potrdi, ne vidite ničesar.</span></div></div></div>`;
+V.sCode=()=>`${topbar('Nastavitev')}<div class="scroll"><div class="pad">${sStep(2)}
+  <h2 class="h-screen">Koda iz Marijinega SMS-a</h2>
+  <p class="small" style="margin:0">SMS od: Babi Marija · 041 123 456</p>
+  <div class="bubble" style="max-width:100%;background:var(--surface-c)">Luka, namestila sem Ribolovca. Bi bil moja zaupna oseba? Namesti aplikacijo Ribolovec Skrbnik iz Trgovine Play in vpiši kodo 482 913. Babi</div>
+  <div class="code" aria-label="Koda 482913"><span>4</span><span>8</span><span>2</span><span>9</span><span>1</span><span>3</span></div>
+  <div class="info-box">${ic('check')}<span><b>Najdena: Marija</b> · +386 41 123 456. Koda velja 24 ur.</span></div>
+  <button class="btn" data-go="sAdd">Naprej</button></div></div>`;
 V.sAdd=()=>`${topbar('Nastavitev')}<div class="scroll"><div class="pad">${sStep(2)}
-  <h2 class="h-screen">Komu pomagate?</h2>
-  <label class="fld"><span>Ime</span><input value="Marija"></label>
+  <h2 class="h-screen">${S.viaCode?'Še nekaj o Mariji':'Komu pomagate?'}</h2>
+  ${S.viaCode?`<section class="card"><div class="row"><span class="avatar" style="background:#FFD8E4">M</span><span class="grow"><b style="display:block">Marija</b><span class="sub">+386 41 123 456</span></span></div></section>`
+  :`<label class="fld"><span>Ime</span><input value="Marija"></label>`}
   <label class="fld"><span>Kdo vam je</span><input value="Babica"></label>
-  <label class="fld"><span>Njena telefonska številka</span><input value="+386 41 123 456" inputmode="tel"></label>
+  ${S.viaCode?'':`<label class="fld"><span>Njena telefonska številka</span><input value="+386 41 123 456" inputmode="tel"></label>`}
   <p style="margin:0;font-weight:600">Pri kateri banki ima kartico?</p>
-  <div class="list"><button class="list-item" data-go="sBank"><span class="circle" style="background:var(--surface-c)">${ic('bank')}</span><span class="grow">${bank()?bank().name:'Izberite banko'}<span class="sub">${bank()?'Spremenite':'Neobvezno, a priporočeno'}</span></span>${ic('chev','class="chev"')}</button></div>
+  <div class="list"><button class="list-item" data-go="sBank"><span class="circle" style="background:var(--surface-c)">${ic('bank')}</span><span class="grow">${bank()?bank().name:'Izberite banko'}<span class="sub">${bank()?(S.viaCode?'Izbrala jo je Marija · spremenite':'Spremenite'):'Neobvezno, a priporočeno'}</span></span>${ic('chev','class="chev"')}</button></div>
   <p class="small" style="margin:0">Ribolovec iz svoje preverjene zbirke poišče pravo številko banke. Ko bo Marija morala blokirati kartico, jo bo poklical en gumb, brez iskanja in vpisovanja številke.</p>
-  <button class="btn" data-go="sInvite">Naprej</button></div></div>`;
+  <button class="btn" data-go="sInvite">${S.viaCode?'Pošljite Mariji v potrditev':ic('send')+'Pošljite ji SMS s svojega telefona'}</button></div></div>`;
 V.sBank=()=>`${topbar('Marijina banka')}<div class="scroll"><div class="pad">
   <p class="lead">Izberite banko, pri kateri ima Marija kartico. Ribolovec ne vidi njenega računa ali kartice, ve samo ime banke.</p>
   <div class="list">${BANKS.map(b=>`<button class="list-item" data-act="pickBank" data-b="${b.id}"><span class="circle" style="background:var(--surface-c)">${ic('bank')}</span><span class="grow">${b.name}</span>${S.bank===b.id?ic('tick'):ic('chev','class="chev"')}</button>`).join('')}</div>
   <button class="link" data-act="pickBank" data-b="">Ne vem. Marija jo izbere sama, ko bo treba.</button></div></div>`;
 V.sInvite=()=>`${topbar('Nastavitev')}<div class="scroll"><div class="pad">${sStep(3)}
-  <h2 class="h-screen">${S.confirmed?'Marija je potrdila':'Povabilo je poslano'}</h2>
+  <h2 class="h-screen">${S.confirmed?'Marija je potrdila':S.viaCode?'Čakamo na Marijino potrditev':'Povabilo je poslano'}</h2>
   ${S.confirmed?`<div class="info-box">${ic('check')}<span><b>Povezani ste.</b> Marija je v svoji aplikaciji dovolila, da vidite, kar je spodaj.</span></div>`
-   :`<p class="lead">Marija bo v Ribolovcu videla vprašanje, ali dovoli, da vidite spodnje podatke. Dokler ne potrdi, ne vidite ničesar.</p><div class="info-box"><span class="spinner" style="width:22px;height:22px;border-width:3px"></span><span>Čakamo na Marijino potrditev …</span></div>`}
+   :`<p class="lead">${S.viaCode?'Marija bo v Ribolovcu videla vprašanje »Je to vaš vnuk Luka?«. Dokler ne potrdi, ne vidite ničesar.':'Marija dobi SMS z vaše številke, zato ve, da je od vas. Ko si namesti Ribolovca, ga v aplikaciji potrdi. Dokler ne potrdi, ne vidite ničesar.'}</p><div class="info-box"><span class="spinner" style="width:22px;height:22px;border-width:3px"></span><span>Čakamo na Marijino potrditev …</span></div>`}
   <section class="card"><h2>Kaj boste videli</h2><ul class="signs ok"><li>${ic('check')}<span>Oceno zelo sumljivih sporočil (8/10 ali več)</span></li><li>${ic('check')}<span>Kaj je Marija uredila v Ribolovcu</span></li><li>${ic('check')}<span>Nujno obvestilo, če vpiše podatke kartice ali pošlje denar</span></li></ul></section>
   ${S.confirmed?`<button class="btn" data-act="sDone">Na začetni zaslon</button>`:''}</div></div>`;
 V.privacy=()=>`${topbar('Zasebnost')}<div class="scroll"><div class="pad">
@@ -751,6 +766,8 @@ const ACT={
   send:()=>{S.sent=true;S.seen.add('praise');render();},
   invite:()=>{const n=(document.getElementById('pName').value||'').trim()||'Ana',r=(document.getElementById('pRel').value||'').trim()||'Hči';S.people.push({name:n,rel:r});S.tab='help';S.stack=[{s:'app'}];render(true);snack(`Vabilo je poslano. ${n} bo videla podatke, ko Marija potrdi.`)},
   pickBank:el=>{S.bank=el.dataset.b||null;back();if(S.bank)snack(`Shranjeno: ${bank().name}.`)},
+  viaCode:()=>{S.viaCode=true;S.bank='nlb';S.seen.add('s2');go('sCode')},
+  viaInvite:()=>{S.viaCode=false;S.seen.add('s2');go('sAdd')},
   sDone:()=>{S.setupDone=true;S.tab='home';reset('app');snack('Ribolovec Skrbnik je pripravljen.')},
   tog:el=>{const k=el.dataset.k;S.alerts[k]=!S.alerts[k];render()}
 };
